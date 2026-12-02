@@ -34,13 +34,3 @@ export interface UIDocument {
   errorReason?: string;
   retryCount?: number;
 }
-
-export interface DocumentUploadResponse {
-  document: Document;
-  uploadUrl?: string; // presigned URL for direct upload
-}
-
-export interface DocumentListResponse {
-  documents: Document[];
-  total: number;
-}

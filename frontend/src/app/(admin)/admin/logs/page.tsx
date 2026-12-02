@@ -2,18 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useAdmin } from "@/hooks/useAdmin";
-import { 
-  ShieldCheck, 
-  Search, 
-  ChevronLeft, 
-  ChevronRight, 
-  Terminal, 
-  Info,
+import {
+  ShieldCheck,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Terminal,
   Calendar,
   User,
   Activity,
   Globe,
-  Monitor
+  Monitor,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Badge from "@/components/ui/Badge";

@@ -1,6 +1,4 @@
-import Fastify, { FastifyRequest as FR } from "fastify";
-import { Plan, Role } from "@prisma/client";
-
+import Fastify from "fastify";
 import { randomUUID } from "crypto";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -8,7 +6,6 @@ import rateLimit from "@fastify/rate-limit";
 import underPressure from "@fastify/under-pressure";
 import cookie from "@fastify/cookie";
 import csrf from "@fastify/csrf-protection";
-import Redis from "ioredis";
 import * as Sentry from "@sentry/node";
 import { z } from "zod";
 import { env } from "./config/env";

@@ -5,14 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import Button from "@/components/ui/Button";
 import Link from "next/link";
-import { Loader2, CheckCircle2, XCircle, Mail, ArrowRight } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Loader2, CheckCircle2, XCircle, ArrowRight } from "lucide-react";
 
 function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
-  const { verifyEmail, isLoading } = useAuthStore();
+  const { verifyEmail } = useAuthStore();
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
 
   useEffect(() => {

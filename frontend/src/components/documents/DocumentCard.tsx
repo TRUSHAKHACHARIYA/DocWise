@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, MoreVertical, Trash2, Download, Eye, ExternalLink, Check } from "lucide-react";
+import { FileText, Trash2, Check } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
 
@@ -55,9 +55,6 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect 
         </div>
         
         <div className="flex items-center gap-1">
-          <button className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-xl transition-colors">
-            <Eye size={18} />
-          </button>
           <button 
             onClick={() => onDelete(document.id)}
             className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
@@ -110,30 +107,6 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect 
         </Badge>
         <span className="text-[10px] font-bold text-slate-400 uppercase">{document.uploadedAt}</span>
       </div>
-
-      {isReady && (
-        <button className="w-full py-2.5 mt-1 bg-slate-50 text-slate-600 font-bold text-sm rounded-xl hover:bg-brand-600 hover:text-white transition-all flex items-center justify-center gap-2 group/btn">
-          View Detail
-          <ArrowRight size={14} className="group-hover/btn:translate-x-1 transition-transform" />
-        </button>
-      )}
     </div>
   );
 }
-
-const ArrowRight = ({ size, className }: { size: number, className?: string }) => (
-  <svg 
-    width={size} 
-    height={size} 
-    viewBox="0 0 24 24" 
-    fill="none" 
-    stroke="currentColor" 
-    strokeWidth="2.5" 
-    strokeLinecap="round" 
-    strokeLinejoin="round" 
-    className={className}
-  >
-    <line x1="5" y1="12" x2="19" y2="12"></line>
-    <polyline points="12 5 19 12 12 19"></polyline>
-  </svg>
-);

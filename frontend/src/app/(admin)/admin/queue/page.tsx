@@ -2,18 +2,15 @@
 
 import { useEffect } from "react";
 import { useAdmin } from "@/hooks/useAdmin";
-import { 
-  BarChart3, 
-  RotateCcw, 
-  AlertCircle, 
-  FileText, 
+import {
+  BarChart3,
+  RotateCcw,
+  AlertCircle,
+  FileText,
   Clock,
-  ExternalLink,
-  Search
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Skeleton from "@/components/ui/Skeleton";
-import { cn } from "@/lib/utils";
 
 export default function AdminQueuePage() {
   const { deadLetterJobs, fetchDeadLetterJobs, retryJob, isLoading } = useAdmin();
@@ -149,9 +146,6 @@ export default function AdminQueuePage() {
                           <RotateCcw size={14} />
                           Retry Job
                         </Button>
-                        <button className="p-2 text-zinc-400 hover:text-zinc-900 transition-colors">
-                          <ExternalLink size={16} />
-                        </button>
                       </div>
                     </td>
                   </tr>

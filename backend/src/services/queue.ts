@@ -1,4 +1,4 @@
-import { Queue, Worker, Job } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
 import { env } from '../config/env';
 import { parseDocument } from '../modules/ingestion/parsers/parser.factory';

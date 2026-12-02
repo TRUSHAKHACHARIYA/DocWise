@@ -199,10 +199,8 @@ docwise/
 │
 └── .github/
     ├── workflows/
-    │   ├── ci.yml                      # Run tests on PR
-    │   ├── deploy-staging.yml          # Deploy to staging on dev merge
-    │   └── deploy-prod.yml             # Deploy to prod on main merge
-    └── PULL_REQUEST_TEMPLATE.md
+        ├── ci.yml                      # Integrity check, typecheck, tests, lint
+        └── main.yml                    # Quality pipeline + Railway deploy on main
 ```
 
 ---
@@ -459,12 +457,11 @@ SENTRY_DSN=https://...
 ## 6. CI/CD Pipeline
 
 ```
-Feature branch → PR → CI runs tests → Merge to dev → Auto-deploy staging → Manual approve → Merge to main → Auto-deploy production
+Feature branch → PR → CI runs tests → Merge to main → Auto-deploy backend to Railway (Vercel deploys the frontend from main)
 ```
 
 GitHub Actions:
-- `ci.yml` — lint + unit tests + integration tests on every PR
-- `deploy-staging.yml` — deploy to Railway staging on merge to `dev`
-- `deploy-prod.yml` — deploy to Railway production on merge to `main`
+- `ci.yml` — integrity check, typecheck, backend + frontend tests, lint on every PR and push to `main`
+- `main.yml` — quality pipeline (validate, builds, eval gate, security scan), then `railway up` on pushes to `main` (skipped until the `RAILWAY_TOKEN` secret is set)
 
 

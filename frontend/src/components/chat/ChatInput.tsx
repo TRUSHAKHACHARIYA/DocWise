@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Send, Paperclip, Mic, Sparkles } from "lucide-react";
+import { Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ChatInputProps {
@@ -56,11 +56,6 @@ export default function ChatInput({ onSend, isLoading, suggestedPrompts }: ChatI
 
     <div className="relative rounded-3xl border border-[rgba(194,91,58,0.14)] bg-[linear-gradient(180deg,#fffaf3_0%,#f8ecdf_100%)] p-2 pr-4 shadow-[0_18px_40px_-24px_rgba(120,72,36,0.25)] transition-all focus-within:border-[rgba(194,91,58,0.28)] focus-within:ring-2 focus-within:ring-brand-500/10">
       <div className="flex items-end gap-2">
-        {/* Attachment Button */}
-        <button className="h-[48px] rounded-2xl p-3 text-[var(--ink-faint)] transition-all hover:bg-[rgba(194,91,58,0.10)] hover:text-[var(--rust-dark)]">
-          <Paperclip size={20} />
-        </button>
-
         <textarea
           ref={textareaRef}
           rows={1}
@@ -71,13 +66,6 @@ export default function ChatInput({ onSend, isLoading, suggestedPrompts }: ChatI
           className="max-h-[200px] flex-1 resize-none border-none bg-transparent px-2 py-3 text-sm leading-relaxed text-[var(--ink)] outline-none placeholder:text-[var(--ink-faint)]"
           disabled={isLoading}
         />
-
-        {/* Quick Suggestion Button (Optional AI Magic) */}
-        {!text && (
-          <button className="h-[48px] rounded-2xl p-3 text-[var(--ink-faint)] transition-all hover:bg-[rgba(194,91,58,0.08)] hover:text-[var(--rust-dark)]">
-            <Sparkles size={20} />
-          </button>
-        )}
 
         {/* Send Button */}
         <button 

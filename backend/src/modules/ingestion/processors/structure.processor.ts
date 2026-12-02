@@ -1,4 +1,4 @@
-import { DocumentHeading, DocumentStructure, ParsedDocument } from '../parsers/parser.types';
+import { DocumentHeading, DocumentStructure } from '../parsers/parser.types';
 
 const NUMBERED_HEADING = /^(\d+(\.\d+){0,4})\.?\s+(\S.{2,120})$/;
 const CAPS_HEADING = /^[A-Z][A-Z0-9 \-/&,()']{3,80}$/;
@@ -59,13 +59,4 @@ export function detectStructure(text: string): DocumentStructure {
   });
 
   return { headings, sections };
-}
-
-/**
- * Convenience helper: returns detected sections or a single pseudo-section.
- */
-export function getSections(parsed: ParsedDocument): DocumentStructure['sections'] {
-  return parsed.structure?.sections ?? [
-    { title: '', level: 0, content: parsed.text, startIndex: 0 },
-  ];
 }

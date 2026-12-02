@@ -35,10 +35,6 @@ const resetPasswordSchema = z.object({
   password: z.string().min(8),
 });
 
-const refreshSchema = z.object({
-  refreshToken: z.string(),
-});
-
 export async function authRoutes(app: FastifyInstance) {
   // Public: mints a CSRF token (and its backing secret cookie) for a browser
   // that doesn't have one yet. The SPA calls this once on boot, before it has
