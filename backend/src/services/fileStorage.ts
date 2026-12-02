@@ -3,7 +3,9 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "../config/env";
 import crypto from "crypto";
 
-const s3Client = new S3Client({
+const isAwsEndpoint = env.S3_ENDPOINT.includes("amazonaws.com");
+
+export const s3Client = new S3Client({
   region: env.S3_REGION,
   endpoint: env.S3_ENDPOINT,
   credentials: {
@@ -11,7 +13,15 @@ const s3Client = new S3Client({
     secretAccessKey: env.S3_SECRET_ACCESS_KEY,
   },
   // Ensure path style is used if using non-AWS endpoints like R2 or localstack
-  forcePathStyle: !env.S3_ENDPOINT.includes("amazonaws.com"), 
+  forcePathStyle: !isAwsEndpoint,
+  // AWS SDK v3.729+ adds CRC32 checksum headers to every upload by default.
+  // Several S3-compatible stores (e.g. Backblaze B2) reject those, so uploads
+  // failed instantly with "File upload failed". Only send checksums when the
+  // operation requires them, unless this really is AWS S3.
+  ...(isAwsEndpoint ? {} : {
+    requestChecksumCalculation: "WHEN_REQUIRED" as const,
+    responseChecksumValidation: "WHEN_REQUIRED" as const,
+  }),
 });
 
 export const uploadFile = async (
