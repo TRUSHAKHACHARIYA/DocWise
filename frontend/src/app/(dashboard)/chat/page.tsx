@@ -5,8 +5,6 @@ import dynamic from "next/dynamic";
 import {
   Plus,
   MessageSquare,
-  ChevronLeft,
-  ChevronRight,
   BrainCircuit,
   FileText,
   FolderOpen,
@@ -59,7 +57,6 @@ export default function ChatPage() {
 
   const { documents, loadDocuments, loadSampleDocuments } = useDocuments();
   const { folders, loadFolders } = useFolders();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isLoadingSamples, setIsLoadingSamples] = useState(false);
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
   const [folderFilter, setFolderFilter] = useState<"all" | string>("all");
@@ -242,10 +239,7 @@ export default function ChatPage() {
       )}
 
       {/* Sidebar: Sessions + document context */}
-      <div className={cn(
-        "w-80 flex flex-col bg-[var(--warm-white)] border border-[rgba(26,24,20,0.10)] rounded-[2.5rem] overflow-hidden shadow-sm transition-all duration-300 z-20",
-        !isSidebarOpen && "w-0 border-none opacity-0 -translate-x-full"
-      )}>
+      <div className="w-80 flex flex-col bg-[var(--warm-white)] border border-[rgba(26,24,20,0.10)] rounded-[2.5rem] overflow-hidden shadow-sm transition-all duration-300 z-20">
         <div className="flex items-center justify-between border-b border-[rgba(26,24,20,0.08)] p-6">
           <h3 className="text-lg font-black uppercase tracking-tighter text-[var(--ink)]">Conversations</h3>
           <Button onClick={handleNewSession} size="sm" className="h-8 w-8 rounded-xl border-none bg-[var(--rust)] p-0 shadow-lg shadow-[rgba(194,91,58,0.18)]">

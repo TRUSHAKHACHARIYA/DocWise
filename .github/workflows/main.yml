@@ -35,6 +35,11 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
         working-directory: backend
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+        working-directory: backend
+        env:
+          DATABASE_URL: "postgresql://postgres:password@localhost:5432/docwise_test"
       - name: Validate repo
         run: npm run validate
         env:
@@ -140,6 +145,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Deploy to Railway
         run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::warning::RAILWAY_TOKEN secret is not set; skipping Railway deploy. Add it under repo Settings > Secrets and variables > Actions."
+            exit 0
+          fi
           npm install -g @railway/cli
           railway up --service docwise-backend
         env:

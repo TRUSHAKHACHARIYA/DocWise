@@ -30,13 +30,3 @@ export interface ChatSession {
   messages?: Message[];
   documentIds?: string[];
 }
-
-export interface ChatSessionListResponse {
-  sessions: ChatSession[];
-  total: number;
-}
-
-export interface SendMessageRequest {
-  content: string;
-  documentIds?: string[];
-}

@@ -44,6 +44,8 @@ export default function DashboardPage() {
   const isLoading = chatLoading || docsLoading || usageLoading;
   const recentChats = sessions.slice(0, 3);
   const recentDocs = documents.slice(0, 3);
+  const readyDocs = documents.filter((doc) => doc.status === "READY").length;
+  const processingDocs = documents.filter((doc) => doc.status === "PROCESSING").length;
 
   return (
     <div className="space-y-10">
@@ -94,10 +96,10 @@ export default function DashboardPage() {
           color="purple"
         />
         <StatCard 
-          title="Accuracy" 
-          value="98.2%" 
+          title="Ready to search" 
+          value={docsLoading ? "..." : `${readyDocs}/${documents.length}`} 
           icon={<ShieldCheck size={24} />} 
-          description="Verified sources"
+          description={processingDocs > 0 ? `${processingDocs} still processing` : "Indexed with citations"}
           color="emerald"
         />
         <StatCard 

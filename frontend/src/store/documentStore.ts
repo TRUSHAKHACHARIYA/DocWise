@@ -1,7 +1,5 @@
 import { create } from "zustand";
 import type { Document, DocStatus, UIDocument } from "@/types/document";
-import api from "@/lib/api";
-import { toast } from "./toastStore";
 
 interface DocumentStore {
   documents: UIDocument[];

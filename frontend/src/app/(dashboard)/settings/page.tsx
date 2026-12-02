@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { User, Lock, Bell, Shield, Key, Trash2, Save, History, Smartphone, Globe, CheckCircle } from "lucide-react";
+import { User, Lock, Shield, Key, Trash2, Save, History, Globe, CheckCircle } from "lucide-react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Skeleton from "@/components/ui/Skeleton";
@@ -157,10 +157,6 @@ export default function SettingsPage() {
                 <div className="text-center sm:text-left">
                   <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Identity</h3>
                   <p className="text-sm text-slate-500 mt-1 font-medium">Update your profile information and avatar.</p>
-                  <div className="flex items-center gap-3 mt-6 justify-center sm:justify-start">
-                    <Button size="sm" className="rounded-xl">Upload Avatar</Button>
-                    <Button size="sm" variant="outline" className="rounded-xl">Remove</Button>
-                  </div>
                 </div>
               </div>
 

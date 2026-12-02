@@ -1,4 +1,4 @@
-import { FastifyInstance, FastifyRequest } from 'fastify';
+import { FastifyInstance } from 'fastify';
 import { Plan, Role } from "@prisma/client";
 
 declare module 'fastify' {

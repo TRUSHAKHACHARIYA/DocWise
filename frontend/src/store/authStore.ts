@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import type { User } from "@/types/auth";
-import { auth } from "@/lib/auth";
 import { toast } from "./toastStore";
 import api, { refreshAccessToken } from "@/lib/api";
 

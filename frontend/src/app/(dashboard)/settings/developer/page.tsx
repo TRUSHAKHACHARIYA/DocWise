@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
-import Badge from "@/components/ui/Badge";
 import Input from "@/components/ui/Input";
 
 interface ApiKey {
@@ -216,7 +215,6 @@ export default function DeveloperSettingsPage() {
                       {JSON.stringify({ message: "What is in my docs?", session_id: "...", stream: true }, null, 2)}
                    </code>
                 </div>
-                <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">Full API Reference</Button>
              </div>
           </div>
         </>

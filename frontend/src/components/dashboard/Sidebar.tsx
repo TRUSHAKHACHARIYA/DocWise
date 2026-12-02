@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -27,13 +28,38 @@ const navItems = [
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
-export default function Sidebar() {
+interface SidebarProps {
+  /** Below the lg breakpoint the sidebar is a drawer; this controls it. */
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+}
+
+export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
   const { logout, user } = useAuth();
   const { usage, questionPercentage } = useUsage();
 
+  // Close the mobile drawer after navigating.
+  useEffect(() => {
+    onMobileClose?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
   return (
-    <aside className="hidden h-screen w-60 shrink-0 flex-col border-r border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] lg:flex">
+    <>
+    {mobileOpen && (
+      <div
+        className="fixed inset-0 z-[60] bg-black/40 lg:hidden"
+        onClick={onMobileClose}
+        aria-hidden="true"
+      />
+    )}
+    <aside
+      className={cn(
+        "h-screen w-60 shrink-0 flex-col border-r border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] lg:flex",
+        mobileOpen ? "fixed inset-y-0 left-0 z-[70] flex" : "hidden"
+      )}
+    >
       <Link href="/dashboard" className="flex items-center gap-3 border-b border-[rgba(26,24,20,0.10)] px-5 py-5">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ink)] text-[var(--cream)]">
           <Sparkles size={16} />
@@ -106,5 +132,6 @@ export default function Sidebar() {
         </button>
       </div>
     </aside>
+    </>
   );
 }

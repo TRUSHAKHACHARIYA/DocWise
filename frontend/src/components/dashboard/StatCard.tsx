@@ -16,14 +16,6 @@ interface StatCardProps {
   color?: "brand" | "blue" | "purple" | "emerald" | "amber";
 }
 
-const colorStyles = {
-  brand: "bg-brand-50 text-brand-600 border-brand-100",
-  blue: "bg-blue-50 text-blue-600 border-blue-100",
-  purple: "bg-purple-50 text-purple-600 border-purple-100",
-  emerald: "bg-emerald-50 text-emerald-600 border-emerald-100",
-  amber: "bg-amber-50 text-amber-600 border-amber-100",
-};
-
 const iconBackgrounds = {
   brand: "bg-brand-500",
   blue: "bg-blue-500",
