@@ -31,9 +31,26 @@ const envSchema = z.object({
 
   ANTHROPIC_MODEL: z.string().default("claude-sonnet-5"),
 
+  // Chat model provider. "anthropic" uses ANTHROPIC_API_KEY/ANTHROPIC_MODEL.
+  // "openai" speaks the OpenAI Chat Completions API to LLM_BASE_URL, so it
+  // works with OpenAI and with OpenAI-compatible hosts (Gemini, Groq,
+  // OpenRouter, ...) — set LLM_API_KEY and LLM_MODEL too.
+  LLM_PROVIDER: z.enum(["anthropic", "openai"]).default("anthropic"),
+  LLM_API_KEY: z.string().default(""),
+  LLM_BASE_URL: z.string().default(""),
+  LLM_MODEL: z.string().default(""),
+
   EMBEDDING_PROVIDER: z.enum(["openai", "anthropic", "cohere"]).default("openai"),
   OPENAI_API_KEY: z.string().default(""),
   OPENAI_EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
+  // For OpenAI-compatible embedding hosts (e.g. Gemini). Empty = api.openai.com.
+  OPENAI_BASE_URL: z.string().default(""),
+  // Requested vector size; must equal the Pinecone index dimension.
+  // Empty = the model's default (1536 for text-embedding-3-small).
+  OPENAI_EMBEDDING_DIMENSIONS: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z.coerce.number().int().positive().optional()
+  ),
   ANTHROPIC_API_KEY: z.string().default(""),
   ANTHROPIC_EMBEDDING_MODEL: z.string().default("claude-embedding-3"),
   COHERE_API_KEY: z.string().default(""),

@@ -1,11 +1,36 @@
 import Anthropic from '@anthropic-ai/sdk';
+import OpenAI from 'openai';
 import { env } from '../config/env';
 import { RetrievedChunk } from './retriever';
 import { FastifyReply } from 'fastify';
 
-const anthropic = new Anthropic({
-  apiKey: env.ANTHROPIC_API_KEY,
-});
+type ChatMessage = { role: 'user' | 'assistant'; content: string };
+
+// Clients are created on first use so a deployment only needs the key for
+// the provider it actually selects (LLM_PROVIDER).
+let anthropicClient: Anthropic | null = null;
+let openaiClient: OpenAI | null = null;
+
+function anthropic(): Anthropic {
+  anthropicClient ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  return anthropicClient;
+}
+
+function openai(): OpenAI {
+  if (!openaiClient) {
+    if (!env.LLM_API_KEY) throw new Error('LLM_API_KEY is required when LLM_PROVIDER=openai');
+    if (!env.LLM_MODEL) throw new Error('LLM_MODEL is required when LLM_PROVIDER=openai');
+    openaiClient = new OpenAI({
+      apiKey: env.LLM_API_KEY,
+      ...(env.LLM_BASE_URL ? { baseURL: env.LLM_BASE_URL } : {}),
+    });
+  }
+  return openaiClient;
+}
+
+function toOpenAIMessages(systemPrompt: string, messages: ChatMessage[]) {
+  return [{ role: 'system' as const, content: systemPrompt }, ...messages];
+}
 
 export async function buildPrompt(
   systemPrompt: string,
@@ -36,24 +61,38 @@ export async function getStreamingLLMResponse(
   messages: any[],
   reply: FastifyReply
 ): Promise<string> {
-  const stream = await anthropic.messages.create({
+  let fullContent = '';
+  const emit = (text: string) => {
+    if (!text) return;
+    fullContent += text;
+    reply.raw.write(`data: ${JSON.stringify({ text })}\n\n`);
+  };
+
+  if (env.LLM_PROVIDER === 'openai') {
+    const stream = await openai().chat.completions.create({
+      model: env.LLM_MODEL,
+      max_tokens: 1024,
+      messages: toOpenAIMessages(systemPrompt, messages),
+      stream: true,
+    });
+    for await (const chunk of stream) {
+      emit(chunk.choices[0]?.delta?.content ?? '');
+    }
+    return fullContent;
+  }
+
+  const stream = await anthropic().messages.create({
     model: env.ANTHROPIC_MODEL,
     max_tokens: 1024,
     system: systemPrompt,
     messages: messages,
     stream: true,
   });
-
-  let fullContent = '';
-
   for await (const chunk of stream) {
     if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
-      const text = chunk.delta.text;
-      fullContent += text;
-      reply.raw.write(`data: ${JSON.stringify({ text })}\n\n`);
+      emit(chunk.delta.text);
     }
   }
-  
   return fullContent;
 }
 
@@ -62,12 +101,20 @@ export async function getSimpleLLMResponse(
   messages: any[],
   maxTokens = 1024
 ): Promise<string> {
-  const response = await anthropic.messages.create({
+  if (env.LLM_PROVIDER === 'openai') {
+    const response = await openai().chat.completions.create({
+      model: env.LLM_MODEL,
+      max_tokens: maxTokens,
+      messages: toOpenAIMessages(systemPrompt, messages),
+    });
+    return response.choices[0]?.message?.content ?? '';
+  }
+
+  const response = await anthropic().messages.create({
     model: env.ANTHROPIC_MODEL,
     max_tokens: maxTokens,
     system: systemPrompt,
     messages: messages,
   });
-
   return response.content[0].type === 'text' ? response.content[0].text : '';
 }

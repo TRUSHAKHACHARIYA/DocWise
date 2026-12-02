@@ -15,7 +15,9 @@ export function createEmbeddingProvider(type: EmbeddingProviderType = 'openai'):
       }
       return new OpenAIEmbeddingProvider(
         env.OPENAI_API_KEY,
-        env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small'
+        env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small',
+        env.OPENAI_BASE_URL || undefined,
+        env.OPENAI_EMBEDDING_DIMENSIONS
       );
 
     case 'anthropic':
