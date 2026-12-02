@@ -140,6 +140,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Deploy to Railway
         run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::warning::RAILWAY_TOKEN secret is not set; skipping Railway deploy. Add it under repo Settings > Secrets and variables > Actions."
+            exit 0
+          fi
           npm install -g @railway/cli
           railway up --service docwise-backend
         env:
