@@ -1,31 +1,74 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 
-// Explicit SMTP_* settings win. Otherwise, if RESEND_API_KEY is set (what the
-// deploy docs ask for), send through Resend's SMTP relay. Without either, mail
-// goes to Ethereal's test inbox and real users never get verification links —
-// which locks them out of documents/chat (requireVerified).
-const transporter = process.env.SMTP_HOST || !env.RESEND_API_KEY
-  ? nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.ethereal.email',
-      port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER || 'test@ethereal.email',
-        pass: process.env.SMTP_PASS || 'password',
-      },
-    })
-  : nodemailer.createTransport({
-      host: 'smtp.resend.com',
-      port: 465,
-      secure: true,
-      auth: { user: 'resend', pass: env.RESEND_API_KEY },
-    });
+// How mail is sent, in order of preference:
+//   1. SMTP_HOST set        -> that SMTP server.
+//   2. RESEND_API_KEY set   -> Resend's HTTPS API. Not Resend's SMTP relay:
+//      Railway's trial/hobby plans block outbound SMTP ports, so an SMTP send
+//      hangs until it times out and the verification email never arrives.
+//   3. Neither              -> Ethereal test inbox (dev only; real users would
+//      never get verification links, which locks them out of documents/chat).
+type MailOptions = { from: string; to: string; subject: string; html: string };
+
+const SEND_TIMEOUT_MS = 15_000;
+
+const smtpTransporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST || 'smtp.ethereal.email',
+  port: parseInt(process.env.SMTP_PORT || '587'),
+  secure: process.env.SMTP_SECURE === 'true',
+  auth: {
+    user: process.env.SMTP_USER || 'test@ethereal.email',
+    pass: process.env.SMTP_PASS || 'password',
+  },
+  // Fail fast instead of nodemailer's 2-minute defaults, so a blocked or
+  // unreachable server can't stall the request that triggered the email.
+  connectionTimeout: SEND_TIMEOUT_MS,
+  greetingTimeout: SEND_TIMEOUT_MS,
+  socketTimeout: SEND_TIMEOUT_MS,
+});
 
 if (env.NODE_ENV === 'production' && !process.env.SMTP_HOST && !env.RESEND_API_KEY) {
   console.warn(
     '[email] Neither SMTP_HOST nor RESEND_API_KEY is set — verification and password-reset emails will not be delivered.'
   );
+}
+
+async function sendViaResendApi(mail: MailOptions): Promise<{ messageId: string }> {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ from: mail.from, to: [mail.to], subject: mail.subject, html: mail.html }),
+    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+  });
+  const body: any = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(`Resend API ${res.status}: ${body?.message || body?.error || res.statusText}`);
+  }
+  return { messageId: body?.id ?? '' };
+}
+
+async function deliver(mail: MailOptions, label: string) {
+  if (env.NODE_ENV === 'development' && !process.env.SMTP_HOST && !env.RESEND_API_KEY) {
+    const testAccount = await nodemailer.createTestAccount();
+    const devTransporter = nodemailer.createTransport({
+      host: 'smtp.ethereal.email',
+      port: 587,
+      secure: false,
+      auth: { user: testAccount.user, pass: testAccount.pass },
+    });
+    const info = await devTransporter.sendMail(mail);
+    console.log(`${label} sent (Dev): %s`, nodemailer.getTestMessageUrl(info));
+    return info;
+  }
+
+  const info = !process.env.SMTP_HOST && env.RESEND_API_KEY
+    ? await sendViaResendApi(mail)
+    : await smtpTransporter.sendMail(mail);
+  console.log(`${label} sent: %s`, info.messageId);
+  return info;
 }
 
 export const sendVerificationEmail = async (email: string, name: string, token: string) => {
@@ -59,26 +102,7 @@ export const sendVerificationEmail = async (email: string, name: string, token: 
   };
 
   try {
-    if (env.NODE_ENV === 'development' && !process.env.SMTP_HOST) {
-      // Create Ethereal account if no SMTP host provided in dev
-      const testAccount = await nodemailer.createTestAccount();
-      const devTransporter = nodemailer.createTransport({
-        host: 'smtp.ethereal.email',
-        port: 587,
-        secure: false,
-        auth: {
-          user: testAccount.user,
-          pass: testAccount.pass,
-        },
-      });
-      const info = await devTransporter.sendMail(mailOptions);
-      console.log('Verification email sent (Dev): %s', nodemailer.getTestMessageUrl(info));
-      return info;
-    }
-
-    const info = await transporter.sendMail(mailOptions);
-    console.log('Verification email sent: %s', info.messageId);
-    return info;
+    return await deliver(mailOptions, 'Verification email');
   } catch (error) {
     console.error('Error sending verification email:', error);
     throw error;
@@ -115,21 +139,7 @@ export const sendPasswordResetEmail = async (email: string, name: string, token:
   };
 
   try {
-    if (env.NODE_ENV === 'development' && !process.env.SMTP_HOST) {
-      const testAccount = await nodemailer.createTestAccount();
-      const devTransporter = nodemailer.createTransport({
-        host: 'smtp.ethereal.email',
-        port: 587,
-        secure: false,
-        auth: { user: testAccount.user, pass: testAccount.pass },
-      });
-      const info = await devTransporter.sendMail(mailOptions);
-      console.log('Password reset email sent (Dev): %s', nodemailer.getTestMessageUrl(info));
-      return info;
-    }
-
-    const info = await transporter.sendMail(mailOptions);
-    return info;
+    return await deliver(mailOptions, 'Password reset email');
   } catch (error) {
     console.error('Error sending password reset email:', error);
     throw error;
