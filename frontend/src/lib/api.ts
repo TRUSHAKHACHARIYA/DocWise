@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useAuthStore } from "@/store/authStore";
-import { API_BASE_URL } from "@/lib/apiConfig";
+import { API_BASE_URL, AUTH_BASE_URL, AUTH_VIA_PROXY } from "@/lib/apiConfig";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -11,6 +11,9 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  if (AUTH_VIA_PROXY && config.url?.startsWith("/auth/")) {
+    config.baseURL = AUTH_BASE_URL;
+  }
   const token = useAuthStore.getState().accessToken;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -29,7 +32,7 @@ function refreshAccessToken(): Promise<string> {
     const csrfToken = useAuthStore.getState().csrfToken;
     refreshPromise = axios
       .post(
-        `${API_BASE_URL}/auth/refresh`,
+        `${AUTH_BASE_URL}/auth/refresh`,
         {},
         {
           withCredentials: true,
