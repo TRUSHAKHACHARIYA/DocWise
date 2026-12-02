@@ -13,7 +13,11 @@ if (env.SENTRY_DSN) {
 
 const app = buildApp({
     logger: true,
-    bodyLimit: 50 * 1024 * 1024
+    bodyLimit: 50 * 1024 * 1024,
+    // Railway (and Vercel, when auth is proxied) sit in front of the API;
+    // without this every request's req.ip is the proxy's, so all users
+    // would share one rate-limit bucket.
+    trustProxy: true
 });
 
 const start = async () => {

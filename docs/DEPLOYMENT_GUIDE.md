@@ -27,9 +27,22 @@ and API **must share one registrable domain**, e.g.
 - `app.yourdomain.com` → Vercel
 - `api.yourdomain.com` → Railway
 
-If you use the default `*.vercel.app` + `*.up.railway.app` URLs instead, login
-works, but every page reload logs the user out (the browser never sends the
-cookie cross-site). Buy or choose the domain on day 1; DNS can take time.
+**No domain yet?** You can launch on the free `*.vercel.app` + `*.up.railway.app`
+addresses. Set these three extra Vercel variables and auth calls are proxied
+through the Vercel app, so the cookie stays first-party and reloads keep the
+user logged in (uploads and chat still go straight to Railway):
+
+| Vercel variable | Value |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | `https://<your-backend>.up.railway.app` |
+| `NEXT_PUBLIC_AUTH_VIA_PROXY` | `true` |
+| `BACKEND_URL` | `https://<your-backend>.up.railway.app` (same as above) |
+
+On Railway set `FRONTEND_URL` and `CORS_ORIGINS` to `https://<your-app>.vercel.app`.
+Email links will use the `vercel.app` address, and email must still be sent from a
+domain verified in Resend (Resend's test sender only delivers to your own address).
+When you later add a domain, remove `NEXT_PUBLIC_AUTH_VIA_PROXY` and `BACKEND_URL`,
+point `NEXT_PUBLIC_API_URL` at `https://api.yourdomain.com`, and redeploy.
 
 ---
 
