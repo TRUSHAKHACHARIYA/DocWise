@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "@/store/toastStore";
-import api from "@/lib/api";
+import api, { isEmailUnverified } from "@/lib/api";
 import type { Workspace } from "@/types/workspace";
 
 export function useWorkspaces() {
@@ -13,8 +13,8 @@ export function useWorkspaces() {
       const response = await api.get("/workspaces");
       setWorkspaces(response.data.workspaces);
       return response.data.workspaces as Workspace[];
-    } catch {
-      toast.error("Error", "Failed to load workspaces.");
+    } catch (err) {
+      if (!isEmailUnverified(err)) toast.error("Error", "Failed to load workspaces.");
       return [];
     } finally {
       setIsLoading(false);

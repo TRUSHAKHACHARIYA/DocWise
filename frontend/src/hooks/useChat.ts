@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { useChatStore } from "@/store/chatStore";
 import { toast } from "@/store/toastStore";
 import type { Message, ChatSession } from "@/types/chat";
-import api from "@/lib/api";
+import api, { isEmailUnverified } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/apiConfig";
 
 export function useChat() {
@@ -35,7 +35,7 @@ export function useChat() {
       const response = await api.get("/chat");
       setSessions(response.data.sessions);
     } catch (err) {
-      toast.error("Error", "Failed to load chat history.");
+      if (!isEmailUnverified(err)) toast.error("Error", "Failed to load chat history.");
     } finally {
       setLoading(false);
     }
@@ -52,7 +52,7 @@ export function useChat() {
       ));
       return session;
     } catch (err) {
-      toast.error("Error", "Failed to load messages.");
+      if (!isEmailUnverified(err)) toast.error("Error", "Failed to load messages.");
       return null;
     }
   };
@@ -67,7 +67,7 @@ export function useChat() {
       clearMessages();
       return newSession;
     } catch (err) {
-      toast.error("Error", "Failed to create new chat.");
+      if (!isEmailUnverified(err)) toast.error("Error", "Failed to create new chat.");
       throw err;
     }
   };
@@ -79,7 +79,7 @@ export function useChat() {
       setSessions(useChatStore.getState().sessions.map((s) => (s.id === sessionId ? response.data.session : s)));
       toast.success("Success", "Chat renamed.");
     } catch (err) {
-      toast.error("Error", "Failed to rename chat.");
+      if (!isEmailUnverified(err)) toast.error("Error", "Failed to rename chat.");
     }
   };
 
@@ -93,7 +93,7 @@ export function useChat() {
       }
       toast.success("Success", "Chat deleted.");
     } catch (err) {
-      toast.error("Error", "Failed to delete chat.");
+      if (!isEmailUnverified(err)) toast.error("Error", "Failed to delete chat.");
     }
   };
 
@@ -103,7 +103,7 @@ export function useChat() {
       await api.patch(`/chat/${sessionId}/documents`, { documentIds });
       toast.success("Updated", "Documents for this session have been updated.");
     } catch (err) {
-      toast.error("Error", "Failed to update documents selection.");
+      if (!isEmailUnverified(err)) toast.error("Error", "Failed to update documents selection.");
     }
   };
 
@@ -220,8 +220,8 @@ export function useChat() {
       setSessions(useChatStore.getState().sessions.map((s) =>
         s.id === sessionId ? { ...s, ...response.data.session } : s
       ));
-    } catch {
-      toast.error("Error", "Failed to update session settings.");
+    } catch (err) {
+      if (!isEmailUnverified(err)) toast.error("Error", "Failed to update session settings.");
     }
   };
 

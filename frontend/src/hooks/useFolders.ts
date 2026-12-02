@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "@/store/toastStore";
-import api from "@/lib/api";
+import api, { isEmailUnverified } from "@/lib/api";
 import type { Folder } from "@/types/workspace";
 
 export function useFolders() {
@@ -15,8 +15,8 @@ export function useFolders() {
       });
       setFolders(response.data.folders);
       return response.data.folders as Folder[];
-    } catch {
-      toast.error("Error", "Failed to load folders.");
+    } catch (err) {
+      if (!isEmailUnverified(err)) toast.error("Error", "Failed to load folders.");
       return [];
     } finally {
       setIsLoading(false);
