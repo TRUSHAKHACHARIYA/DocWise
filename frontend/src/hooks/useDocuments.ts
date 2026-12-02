@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useDocumentStore } from "@/store/documentStore";
 import { toast } from "@/store/toastStore";
-import api from "@/lib/api";
+import api, { isEmailUnverified } from "@/lib/api";
 import { SAMPLE_DOCUMENTS, fetchSampleFile } from "@/lib/onboarding";
 
 export function useDocuments() {
@@ -29,6 +29,7 @@ export function useDocuments() {
       });
       setDocuments(response.data.documents);
     } catch (err) {
+      if (isEmailUnverified(err)) return;
       setError("Failed to load documents.");
       toast.error("Error", "Could not load your documents.");
     } finally {
@@ -71,7 +72,7 @@ export function useDocuments() {
       addDocument(response.data.document);
       toast.success("Document uploaded", `"${file.name}" is now processing.`);
     } catch (error: any) {
-      toast.error("Upload failed", error.response?.data?.error || "Could not upload document.");
+      if (!isEmailUnverified(error)) toast.error("Upload failed", error.response?.data?.error || "Could not upload document.");
       throw error;
     }
   };
@@ -82,7 +83,7 @@ export function useDocuments() {
       addDocument(response.data.document);
       toast.success("URL added", "The website content is now processing.");
     } catch (error: any) {
-      toast.error("Ingestion failed", error.response?.data?.error || "Could not ingest URL content.");
+      if (!isEmailUnverified(error)) toast.error("Ingestion failed", error.response?.data?.error || "Could not ingest URL content.");
       throw error;
     }
   };
@@ -93,7 +94,7 @@ export function useDocuments() {
       removeDocument(id);
       toast.success("Deleted", "Document removed successfully.");
     } catch (error: any) {
-      toast.error("Delete failed", error.response?.data?.error || "Could not delete document.");
+      if (!isEmailUnverified(error)) toast.error("Delete failed", error.response?.data?.error || "Could not delete document.");
     }
   };
 
@@ -103,7 +104,7 @@ export function useDocuments() {
       ids.forEach(id => removeDocument(id));
       toast.success("Batch Deleted", `${ids.length} documents removed successfully.`);
     } catch (error: any) {
-      toast.error("Bulk delete failed", error.response?.data?.error || "Could not clear documents.");
+      if (!isEmailUnverified(error)) toast.error("Bulk delete failed", error.response?.data?.error || "Could not clear documents.");
     }
   };
 
@@ -133,7 +134,7 @@ export function useDocuments() {
 
       return uploadedIds;
     } catch (error: any) {
-      toast.error("Sample load failed", error.response?.data?.error || "Could not load sample documents.");
+      if (!isEmailUnverified(error)) toast.error("Sample load failed", error.response?.data?.error || "Could not load sample documents.");
       throw error;
     }
   };
@@ -144,7 +145,7 @@ export function useDocuments() {
       toast.success("Moved", folderId ? "Document moved to folder." : "Document removed from folder.");
       await loadDocuments(false, reloadOptions);
     } catch (error: any) {
-      toast.error("Move failed", error.response?.data?.error || "Could not move document.");
+      if (!isEmailUnverified(error)) toast.error("Move failed", error.response?.data?.error || "Could not move document.");
     }
   };
 
@@ -154,7 +155,7 @@ export function useDocuments() {
       toast.success("Moved", `${documentIds.length} document(s) updated.`);
       await loadDocuments(false, reloadOptions);
     } catch (error: any) {
-      toast.error("Move failed", error.response?.data?.error || "Could not move documents.");
+      if (!isEmailUnverified(error)) toast.error("Move failed", error.response?.data?.error || "Could not move documents.");
     }
   };
 

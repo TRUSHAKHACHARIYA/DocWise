@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useAuthStore } from "@/store/authStore";
+import { toast } from "@/store/toastStore";
 import { API_BASE_URL, AUTH_BASE_URL, AUTH_VIA_PROXY } from "@/lib/apiConfig";
 
 const api = axios.create({
@@ -52,10 +53,33 @@ function refreshAccessToken(): Promise<string> {
   return refreshPromise;
 }
 
+/** True when the backend refused the request because the user's email isn't verified yet. */
+export function isEmailUnverified(error: unknown): boolean {
+  const res = (error as { response?: { status?: number; data?: { code?: string } } })?.response;
+  return res?.status === 403 && res.data?.code === "EMAIL_UNVERIFIED";
+}
+
+// Pages load documents, folders, chats and workspaces at once; for an
+// unverified user every one of those is refused. Show a single explanation
+// (the banner above the page has the "Resend Link" button) instead of a
+// stack of generic "Failed to load ..." errors.
+let lastUnverifiedNotice = 0;
+function noticeUnverified() {
+  const now = Date.now();
+  if (now - lastUnverifiedNotice < 10_000) return;
+  lastUnverifiedNotice = now;
+  toast.warning("Verify your email first", "Open the link we emailed you to use documents and chat. You can resend it from the banner at the top.");
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
+
+    if (isEmailUnverified(error)) {
+      noticeUnverified();
+      return Promise.reject(error);
+    }
 
     if (error.response?.status === 401 && !original._retry) {
       original._retry = true;
