@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Search, Filter, Plus, LayoutGrid, List, FileText, Trash2, FolderOpen, FolderInput } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Search, Plus, LayoutGrid, List, FileText, Trash2, FolderOpen, FolderInput } from "lucide-react";
 import UploadZone from "@/components/documents/UploadZone";
 import DocumentCard from "@/components/documents/DocumentCard";
 import Button from "@/components/ui/Button";
@@ -17,7 +18,13 @@ type FolderFilter = "all" | "unfiled" | string;
 export default function DocumentsPage() {
   const { documents, loadDocuments, deleteDocument, deleteBulk, moveDocumentsToFolder, isLoading } = useDocuments();
   const { folders, loadFolders } = useFolders();
-  const [searchQuery, setSearchQuery] = useState("");
+  const searchParams = useSearchParams();
+  const headerQuery = searchParams.get("q") ?? "";
+  const [searchQuery, setSearchQuery] = useState(headerQuery);
+  // The header search bar navigates here with ?q=...; follow it.
+  useEffect(() => {
+    setSearchQuery(headerQuery);
+  }, [headerQuery]);
   const [folderFilter, setFolderFilter] = useState<FolderFilter>("all");
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showUpload, setShowUpload] = useState(false);
@@ -236,11 +243,6 @@ export default function DocumentsPage() {
                 <List size={18} />
               </button>
             </div>
-            
-            <button className="ml-auto flex items-center gap-2 rounded-xl border border-[rgba(26,24,20,0.10)] px-4 py-2 text-sm font-bold text-[var(--ink-muted)] transition-all hover:bg-[var(--cream)] sm:ml-0">
-              <Filter size={16} />
-              Filter
-            </button>
           </div>
         </div>
       </div>

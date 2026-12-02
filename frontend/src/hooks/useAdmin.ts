@@ -108,7 +108,7 @@ export function useAdmin() {
   const fetchUsers = async (search = "", page = 1) => {
     setIsLoading(true);
     try {
-      const response = await api.get(`/admin/users?search=${search}&page=${page}`);
+      const response = await api.get(`/admin/users?search=${encodeURIComponent(search)}&page=${page}`);
       setUsers(response.data.users);
       setTotalUsers(response.data.total);
     } catch (err) {
@@ -121,7 +121,7 @@ export function useAdmin() {
   const fetchLogs = async (search = "", page = 1) => {
     setIsLoading(true);
     try {
-      const response = await api.get(`/admin/logs?search=${search}&page=${page}`);
+      const response = await api.get(`/admin/logs?search=${encodeURIComponent(search)}&page=${page}`);
       setLogs(response.data.logs);
       setTotalLogs(response.data.total);
     } catch (err) {

@@ -1,27 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
-import { 
-  Search, 
-  UserPlus, 
-  MoreHorizontal, 
-  Mail, 
-  Filter, 
-  ArrowUpDown, 
-  CheckCircle2, 
-  XSquare,
+import {
+  Search,
+  Mail,
   Trash2,
-  Lock,
   Zap,
-  Shield
+  Shield,
 } from "lucide-react";
-import Button from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { useAdmin } from "@/hooks/useAdmin";
+
+// Matches the backend's default `limit` for GET /admin/users.
+const USERS_PAGE_SIZE = 20;
 
 export default function AdminUsersPage() {
   const { users, totalUsers, isLoading, fetchUsers, updateUser, deleteUser } = useAdmin();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(totalUsers / USERS_PAGE_SIZE));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -39,10 +35,6 @@ export default function AdminUsersPage() {
             Manage {totalUsers.toLocaleString()} users across all tiers
           </p>
         </div>
-        <Button className="gap-2 bg-zinc-900 shadow-xl shadow-zinc-200" size="lg">
-          <UserPlus size={20} />
-          Add Manual User
-        </Button>
       </div>
 
       {/* Toolbar */}
@@ -53,21 +45,11 @@ export default function AdminUsersPage() {
             type="text"
             placeholder="Search by name, email, or ID..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full pl-12 pr-4 py-3 bg-zinc-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-zinc-900/10 outline-none transition-all font-bold"
           />
         </div>
         
-        <div className="flex items-center gap-2">
-          <button className="flex items-center gap-2 px-5 py-3 text-xs font-black uppercase text-zinc-600 border border-zinc-200 rounded-xl hover:bg-zinc-50 transition-all">
-            <Filter size={16} />
-            Filter
-          </button>
-          <button className="flex items-center gap-2 px-5 py-3 text-xs font-black uppercase text-zinc-600 border border-zinc-200 rounded-xl hover:bg-zinc-50 transition-all">
-            <ArrowUpDown size={16} />
-            Sort
-          </button>
-        </div>
       </div>
 
       {/* Users Table */}
@@ -156,6 +138,29 @@ export default function AdminUsersPage() {
             </tbody>
           </table>
         </div>
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-zinc-100">
+            <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">
+              Page {page} of {totalPages}
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1 || isLoading}
+                className="px-4 py-2 text-sm font-bold rounded-xl border border-zinc-200 text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Previous
+              </button>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages || isLoading}
+                className="px-4 py-2 text-sm font-bold rounded-xl border border-zinc-200 text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
