@@ -61,6 +61,32 @@ point `NEXT_PUBLIC_API_URL` at `https://api.yourdomain.com`, and redeploy.
 | Railway | project + `RAILWAY_TOKEN` GitHub secret | Yes |
 | Vercel | project linked to the GitHub repo | Yes |
 
+### Starting on free AI tiers
+
+Anthropic and OpenAI have no free API tier. To start at no cost, point chat
+and embeddings at an OpenAI-compatible host with a free tier (e.g. Google
+Gemini; Groq for chat only). Free tiers are rate-limited (sometimes to a few
+requests per minute or day), their terms change often, and some let the
+provider use submitted content to improve its models — check the provider's
+current limits and terms before putting real users' documents through them.
+
+```env
+LLM_PROVIDER=openai
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/   # Gemini; Groq: https://api.groq.com/openai/v1
+LLM_API_KEY=<provider key>
+LLM_MODEL=<a chat model from the provider's model list>
+
+EMBEDDING_PROVIDER=openai
+OPENAI_API_KEY=<provider key>
+OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+OPENAI_EMBEDDING_MODEL=<an embedding model from the provider's model list>
+OPENAI_EMBEDDING_DIMENSIONS=768        # create the Pinecone index with this same dimension
+```
+
+Switching later to paid Anthropic/OpenAI is a settings change: set
+`LLM_PROVIDER=anthropic` and the Anthropic key. Changing the embedding model or
+dimension means a new Pinecone index and re-uploading documents.
+
 ---
 
 ## 2. Backend → Railway
