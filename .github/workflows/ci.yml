@@ -66,10 +66,11 @@ jobs:
           PINECONE_API_KEY: "test-pinecone-key"
           PINECONE_INDEX: "test-index"
           
-      - name: Run frontend lint
+      - name: Run frontend lint and tests
         run: |
           cd frontend
           npm run lint
+          npm run test
           
       - name: Generate sample eval result for gate demonstration
         run: |

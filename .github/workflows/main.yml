@@ -35,6 +35,11 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
         working-directory: backend
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+        working-directory: backend
+        env:
+          DATABASE_URL: "postgresql://postgres:password@localhost:5432/docwise_test"
       - name: Validate repo
         run: npm run validate
         env:

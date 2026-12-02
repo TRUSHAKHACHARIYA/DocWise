@@ -1,6 +1,8 @@
-# DocWise Launch Task List (target: Monday 30 Nov 2026)
+# DocWise Launch Task List
 
-The launch code is on branch `ccr-3615d6f6-xmfse1` (clean, rebuilt from the pre-attack commits of PR #45). CI is green.
+> Status (2 Dec 2026): the launch code is merged into `main` (PR #46) and CI is green. Nothing is deployed yet.
+> The original target was Mon 30 Nov; shift the day-by-day dates below to your new launch date.
+
 What's left is the security clean-up, account setup, deployment and checks only you can do.
 Full step-by-step instructions are in [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md).
 
@@ -20,8 +22,8 @@ author, date and message but added an obfuscated JavaScript payload (`init` file
 - [ ] GitHub → Settings → Password and authentication: change your password, turn on 2FA, sign out all sessions
 - [ ] GitHub → Settings → Developer settings: **revoke all personal access tokens** and review OAuth apps and SSH keys
 - [ ] Rotate every secret that was on an affected machine or in a `.env` file (API keys, JWT secrets, database URLs, `RAILWAY_TOKEN`)
-- [ ] Restore or delete the 5 infected branches (the original clean commits are still on GitHub)
-- [ ] GitHub → repo Settings → Rules: protect `main` (require PRs, block force pushes)
+- [ ] Restore or delete the infected branches. As of 2 Dec, `master` and `feat/product-roadmap-phases` are clean, but these 3 still contain the 32 KB `init` payload: `claude/code-review-improvements-5vraw5`, `claude/dazzling-davinci-311br4`, `feat/phase-b-workspaces-folders`
+- [x] GitHub → repo Settings → Rules: protect `main` (require PRs, block force pushes) — all branches show as protected
 - [x] CI now runs `scripts/check-integrity.mjs`, which fails the build if this payload pattern reappears
 
 ---
@@ -39,7 +41,11 @@ author, date and message but added an obfuscated JavaScript payload (`init` file
 - [x] Make `create-admin.js` safe (no hardcoded `admin12345` password)
 - [x] Rewrite the deployment guide as a launch runbook
 - [x] Remove the malware and rebuild the launch work on a clean branch
-- [ ] **Open a new PR from the clean branch and merge it into `main`** (not PR #45)
+- [x] Open a new PR from the clean branch and merge it into `main` (PR #46)
+- [x] Run the backend unit tests (Vitest) in CI, not only the smoke test
+- [x] Remove the made-up "98.2% accuracy" dashboard stat (now shows real ready/total documents)
+- [x] Remove leftover debug scripts; `seed-demo.js` refuses to run in production
+- [x] Railway deploy step skips with a warning instead of failing while `RAILWAY_TOKEN` is unset
 
 ---
 
