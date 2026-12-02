@@ -7,7 +7,6 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import { Mail, Lock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { toast } from "@/store/toastStore";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,8 +33,8 @@ export default function LoginPage() {
     try {
       await login(email, password);
       router.push("/dashboard");
-    } catch (error) {
-      toast.error("Login failed", "Please try again later.");
+    } catch {
+      // The auth store already shows the server's reason ("Invalid credentials", ...).
     } finally {
       setLoading(false);
     }
