@@ -23,6 +23,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDocuments } from "@/hooks/useDocuments";
 import { useFolders } from "@/hooks/useFolders";
 import { toast } from "@/store/toastStore";
+import ExportMenu from "@/components/ui/ExportMenu";
+import { exportDocument, type ExportFormat } from "@/lib/export";
 import ChatInput from "@/components/chat/ChatInput";
 import MessageBubble from "@/components/chat/MessageBubble";
 import CitationPanel from "@/components/chat/CitationPanel";
@@ -66,26 +68,22 @@ export default function ChatPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const handleExport = () => {
+  const handleExport = (format: ExportFormat) => {
     if (!messages.length) return;
-    
-    // Simple Markdown generation
-    const content = messages.map(m => {
-      const role = m.role === 'USER' ? '👤 YOU' : '🤖 DOCWISE';
-      const timestamp = new Date(m.createdAt).toLocaleString();
-      return `### ${role} (${timestamp})\n${m.content}\n\n---\n`;
-    }).join('\n');
-
-    const blob = new Blob([content], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `docwise-chat-${activeSessionId}-${new Date().toISOString().slice(0,10)}.md`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toast.success("Chat Exported", "Your conversation has been saved as a Markdown file.");
+    const session = sessions.find((s) => s.id === activeSessionId);
+    const title = session?.title || "DocWise conversation";
+    const ok = exportDocument({
+      title,
+      subtitle: `Exported from DocWise on ${new Date().toLocaleString()}`,
+      sections: messages.map((m) => ({
+        heading: m.role === "USER" ? "Question" : "Answer",
+        meta: new Date(m.createdAt).toLocaleString(),
+        body: m.content,
+        citations: (m.sources ?? []).map((src) => ({ docName: src.docName, page: src.page, text: src.text })),
+      })),
+    }, format, `docwise-${title}`);
+    if (!ok) toast.error("Pop-up blocked", "Allow pop-ups for this site to save as PDF.");
+    else if (format !== "pdf") toast.success("Chat exported", "Your conversation and its sources were downloaded.");
   };
 
   const isExportEligible = user?.plan !== 'FREE' || user?.role === 'ADMIN';
@@ -497,17 +495,12 @@ export default function ChatPage() {
                 >
                   {isCitationPanelOpen ? "Hide sources" : "Show sources"}
                 </Button>
-                 <Button 
-                   variant="outline" 
-                   size="sm" 
-                   onClick={handleExport}
-                   disabled={messages.length === 0 || !isExportEligible}
-                   className="gap-2 rounded-xl border-[rgba(26,24,20,0.10)] text-[10px] font-black uppercase tracking-widest"
-                 >
-                   <Download size={14} />
-                   Export Chat
-                   {!isExportEligible && <span className="ml-1 text-[8px] opacity-50 px-1 bg-amber-100 text-amber-700 rounded-sm">PRO</span>}
-                 </Button>
+                <ExportMenu
+                  onExport={handleExport}
+                  disabled={messages.length === 0 || !isExportEligible}
+                  label="Export chat"
+                  badge={!isExportEligible ? "PRO" : undefined}
+                />
               </div>
             </div>
 

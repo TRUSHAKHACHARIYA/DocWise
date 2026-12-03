@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils";
 import { useDocuments } from "@/hooks/useDocuments";
 import api from "@/lib/api";
 import { toast } from "@/store/toastStore";
+import { useAuth } from "@/hooks/useAuth";
+import ExportMenu from "@/components/ui/ExportMenu";
+import { exportDocument, type ExportFormat } from "@/lib/export";
 
 interface CompareDifference {
   topic: string;
@@ -28,6 +31,30 @@ export default function ComparePage() {
   const [focus, setFocus] = useState("");
   const [isComparing, setIsComparing] = useState(false);
   const [result, setResult] = useState<CompareResult | null>(null);
+  const { user } = useAuth();
+  const isExportEligible = user?.plan !== "FREE" || user?.role === "ADMIN";
+
+  const handleExport = (format: ExportFormat) => {
+    if (!result) return;
+    const names = documents.filter((d) => selectedIds.includes(d.id)).map((d) => d.name);
+    const title = names.length === 2 ? `${names[0]} vs ${names[1]}` : "Document comparison";
+    const ok = exportDocument({
+      title,
+      subtitle: `${focus ? `Focus: ${focus}. ` : ""}Exported from DocWise on ${new Date().toLocaleString()}`,
+      sections: [
+        { heading: "Summary", body: result.summary },
+        ...result.differences.map((d) => ({
+          heading: d.topic,
+          body: d.analysis,
+          citations: [
+            { docName: d.docAName, text: d.docAExcerpt },
+            { docName: d.docBName, text: d.docBExcerpt },
+          ],
+        })),
+      ],
+    }, format, `docwise-compare-${title}`);
+    if (!ok) toast.error("Pop-up blocked", "Allow pop-ups for this site to save as PDF.");
+  };
 
   useEffect(() => {
     loadDocuments();
@@ -123,7 +150,10 @@ export default function ComparePage() {
         <div>
           {result ? (
             <div className="rounded-[2rem] border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-6">
-              <h2 className="text-sm font-black uppercase tracking-widest text-[var(--ink)]">Comparison summary</h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-black uppercase tracking-widest text-[var(--ink)]">Comparison summary</h2>
+                <ExportMenu onExport={handleExport} disabled={!isExportEligible} badge={!isExportEligible ? "PRO" : undefined} />
+              </div>
               <p className="mt-4 text-sm leading-7 text-[var(--ink-muted)]">{result.summary}</p>
               <div className="mt-6 space-y-4">
                 {result.differences.map((diff) => (
