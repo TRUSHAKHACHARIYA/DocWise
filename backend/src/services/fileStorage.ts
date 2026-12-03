@@ -63,3 +63,10 @@ export const deleteFile = async (key: string): Promise<void> => {
 
   await s3Client.send(command);
 };
+
+/** Read a stored file back (used by the ingestion worker). */
+export const downloadFile = async (key: string): Promise<Buffer> => {
+  const res = await s3Client.send(new GetObjectCommand({ Bucket: env.S3_BUCKET_NAME, Key: key }));
+  if (!res.Body) throw new Error(`Stored file is empty: ${key}`);
+  return Buffer.from(await res.Body.transformToByteArray());
+};

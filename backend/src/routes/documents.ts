@@ -75,7 +75,10 @@ export async function documentRoutes(app: FastifyInstance) {
       await ingestionQueue.add('process-file', {
         documentId: document.id,
         userId,
-        buffer: buffer, // BullMQ handles Buffer serialization
+        // The worker downloads the file from storage. Embedding the Buffer
+        // here broke processing: BullMQ serialises job data as JSON, so the
+        // worker received { type: 'Buffer', data: [...] } instead of bytes.
+        s3Key: key,
         mimetype: data.mimetype,
         filename: data.filename
       });

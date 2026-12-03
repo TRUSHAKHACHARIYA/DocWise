@@ -5,14 +5,29 @@ import { parseDocument } from '../modules/ingestion/parsers/parser.factory';
 import { processTextIngestion } from '../modules/ingestion/ingestion.service';
 import { prisma } from '../utils/prisma';
 import { logger } from '../utils/logger';
+import { downloadFile } from './fileStorage';
 
-type FileIngestionJob = {
+export type FileIngestionJob = {
   documentId: string;
   userId: string;
-  buffer: Buffer;
+  /** Where the uploaded file is stored; the worker downloads it from there. */
+  s3Key?: string;
+  /**
+   * Legacy: file bytes embedded in the job. BullMQ stores job data as JSON,
+   * so a Buffer arrives in the worker as { type: 'Buffer', data: [...] }.
+   */
+  buffer?: Buffer | { type: 'Buffer'; data: number[] };
   mimetype: string;
   filename: string;
 };
+
+export async function loadFileBytes(job: FileIngestionJob): Promise<Buffer> {
+  if (job.buffer) {
+    return Buffer.isBuffer(job.buffer) ? job.buffer : Buffer.from(job.buffer.data);
+  }
+  if (job.s3Key) return downloadFile(job.s3Key);
+  throw new Error('Ingestion job has neither a stored file key nor file data');
+}
 
 type UrlIngestionJob = {
   documentId: string;
@@ -78,7 +93,7 @@ async function processIngestionData(name: string, data: IngestionJobData, attemp
   try {
     if (name === 'process-file') {
       const fileData = data as FileIngestionJob;
-      const parsed = await parseDocument(fileData.buffer, fileData.mimetype, fileData.filename);
+      const parsed = await parseDocument(await loadFileBytes(fileData), fileData.mimetype, fileData.filename);
       await processTextIngestion(userId, documentId, parsed.text, parsed.pageCount ?? 0, parsed.pages, {
         structure: parsed.structure,
         structuralMetadata: parsed.metadata,

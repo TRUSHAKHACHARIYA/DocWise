@@ -157,6 +157,16 @@ export const buildApp = (opts = {}) => {
     }
   });
 
+  // Deep checks of every external service (storage, vector index, AI, ...).
+  // Exercises real writes, so it is rate limited. ?llm=1 also asks the chat
+  // model for a one-word reply (uses a little quota).
+  app.get("/readyz/deep", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const { runDiagnostics } = await import("./services/diagnostics");
+    const includeLlm = (request.query as { llm?: string })?.llm === "1";
+    const result = await runDiagnostics({ includeLlm });
+    return reply.code(result.ok ? 200 : 503).send(result);
+  });
+
   app.get("/metrics", async (_request, reply) => {
     const rendered = Array.from(httpMetrics.entries())
       .map(([key, metric]) => {
