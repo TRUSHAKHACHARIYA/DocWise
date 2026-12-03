@@ -165,3 +165,20 @@ export const sendNotificationEmail = async (email: string, name: string, title: 
       </div>`,
   }, 'Notification email');
 };
+
+/** Invitation to a shared workspace (the invitee may not have an account yet). */
+export const sendWorkspaceInviteEmail = async (email: string, inviterName: string, workspaceName: string, role: string) => {
+  const url = `${env.FRONTEND_URL}/workspaces`;
+  return deliver({
+    from: env.EMAIL_FROM,
+    to: email,
+    subject: `${inviterName} invited you to "${workspaceName}" on DocWise`,
+    html: `
+      <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <h2 style="color: #333; font-size: 18px;">You're invited to a DocWise workspace</h2>
+        <p>${escapeHtml(inviterName)} invited you to <strong>${escapeHtml(workspaceName)}</strong> as ${role === 'EDITOR' ? 'an editor' : 'a viewer'}.</p>
+        <p>Sign in (or create an account with this email address), then accept the invitation on the Workspaces page.</p>
+        <p><a href="${escapeHtml(url)}" style="color: #c25b3a; font-weight: bold;">Open DocWise</a></p>
+      </div>`,
+  }, 'Workspace invite email');
+};

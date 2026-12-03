@@ -2,7 +2,7 @@ import { prisma } from '../utils/prisma';
 import { logger } from '../utils/logger';
 import { sendNotificationEmail } from './email';
 
-export type NotificationType = 'DOCUMENT_READY' | 'DOCUMENT_FAILED';
+export type NotificationType = 'DOCUMENT_READY' | 'DOCUMENT_FAILED' | 'WORKSPACE_INVITE';
 
 /**
  * Record an in-app notification and, if the user opted in, email a copy.

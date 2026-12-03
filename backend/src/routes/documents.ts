@@ -25,6 +25,7 @@ import { deleteVectorsByDocumentId } from '../services/vectorStore';
 import { looksSuspiciousTextPayload, validateUploadMimeType, validateUploadSignature } from '../utils/uploadSecurity';
 import { checkQuestionLimit } from '../middleware/usageLimits';
 import { summarizeDocument, BriefingInputError } from '../services/briefing';
+import { accessibleDocumentWhere, canWriteFolder } from '../services/workspaceAccess';
 import { Prisma } from '@prisma/client';
 
 export async function documentRoutes(app: FastifyInstance) {
@@ -134,24 +135,38 @@ export async function documentRoutes(app: FastifyInstance) {
 
   app.get('/', async (req, reply) => {
     const userId = req.user!.id;
-    const { folderId, unfiled } = z.object({
+    const { folderId, unfiled, workspaceId, scope } = z.object({
       folderId: z.string().uuid().optional(),
       unfiled: z.enum(['true', 'false']).optional(),
+      workspaceId: z.string().uuid().optional(),
+      // "all" (default): own documents plus those shared through workspaces.
+      scope: z.enum(['all', 'own', 'shared']).optional().default('all'),
     }).parse(req.query);
+
+    const access: Prisma.DocumentWhereInput =
+      scope === 'own' ? { userId }
+      : scope === 'shared' ? { AND: [accessibleDocumentWhere(userId), { NOT: { userId } }] }
+      : accessibleDocumentWhere(userId);
 
     const documents = await prisma.document.findMany({
       where: {
-        userId,
-        ...(folderId ? { folderId } : {}),
-        ...(unfiled === 'true' ? { folderId: null } : {}),
+        AND: [
+          access,
+          folderId ? { folderId } : {},
+          unfiled === 'true' ? { folderId: null, userId } : {},
+          workspaceId ? { folder: { workspaceId } } : {},
+        ],
       },
       orderBy: { createdAt: 'desc' },
       include: {
-        folder: { select: { id: true, name: true } },
+        folder: { select: { id: true, name: true, workspace: { select: { id: true, name: true } } } },
+        user: { select: { name: true } },
       },
     });
 
-    return reply.send({ documents });
+    return reply.send({
+      documents: documents.map(({ user, ...d }) => ({ ...d, isOwner: d.userId === userId, ownerName: user.name, summary: undefined })),
+    });
   });
 
   app.patch('/:id/folder', async (req, reply) => {
@@ -166,11 +181,8 @@ export async function documentRoutes(app: FastifyInstance) {
       return reply.code(404).send({ error: 'Document not found' });
     }
 
-    if (folderId) {
-      const folder = await prisma.folder.findFirst({ where: { id: folderId, userId } });
-      if (!folder) {
-        return reply.code(404).send({ error: 'Folder not found' });
-      }
+    if (folderId && !(await canWriteFolder(userId, folderId))) {
+      return reply.code(404).send({ error: 'Folder not found' });
     }
 
     const updated = await prisma.document.update({
@@ -216,9 +228,10 @@ export async function documentRoutes(app: FastifyInstance) {
     const userId = req.user!.id;
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
     const document = await prisma.document.findFirst({
-      where: { id, userId },
+      where: { AND: [{ id }, accessibleDocumentWhere(userId)] },
       include: {
-        folder: { select: { id: true, name: true } },
+        folder: { select: { id: true, name: true, workspace: { select: { id: true, name: true } } } },
+        user: { select: { name: true } },
         _count: { select: { chatSessions: true } },
       },
     });
@@ -269,7 +282,7 @@ export async function documentRoutes(app: FastifyInstance) {
   // Cached summary, if one was generated.
   app.get('/:id/summary', async (req, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
-    const document = await prisma.document.findFirst({ where: { id, userId: req.user!.id }, select: { summary: true } });
+    const document = await prisma.document.findFirst({ where: { AND: [{ id }, accessibleDocumentWhere(req.user!.id)] }, select: { summary: true } });
     if (!document) return reply.code(404).send({ error: 'Document not found' });
     return reply.send({ summary: document.summary ?? null });
   });
@@ -280,7 +293,7 @@ export async function documentRoutes(app: FastifyInstance) {
     const userId = req.user!.id;
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
     const { refresh } = z.object({ refresh: z.boolean().optional() }).parse(req.body ?? {});
-    const document = await prisma.document.findFirst({ where: { id, userId }, select: { status: true, summary: true } });
+    const document = await prisma.document.findFirst({ where: { AND: [{ id }, accessibleDocumentWhere(userId)] }, select: { status: true, summary: true } });
     if (!document) return reply.code(404).send({ error: 'Document not found' });
     if (document.summary && !refresh) return reply.send({ summary: document.summary, cached: true });
     if (document.status !== 'READY') return reply.code(409).send({ error: 'The document is not ready yet.' });
@@ -305,7 +318,7 @@ export async function documentRoutes(app: FastifyInstance) {
     const { id } = req.params as { id: string };
 
     const document = await prisma.document.findFirst({
-      where: { id, userId }
+      where: { AND: [{ id }, accessibleDocumentWhere(userId)] }
     });
 
     if (!document) {

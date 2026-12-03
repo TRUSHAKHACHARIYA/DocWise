@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../utils/prisma';
 import { requireVerified } from '../middleware/auth';
+import { accessibleWorkspaceWhere, canEdit, workspaceRole } from '../services/workspaceAccess';
 
 export async function folderRoutes(app: FastifyInstance) {
   app.addHook('preHandler', requireVerified);
@@ -12,19 +13,33 @@ export async function folderRoutes(app: FastifyInstance) {
       workspaceId: z.string().uuid().optional(),
     }).parse(req.query);
 
+    // Own folders plus folders of workspaces shared with the user.
     const folders = await prisma.folder.findMany({
       where: {
-        userId,
-        ...(workspaceId ? { workspaceId } : {}),
+        AND: [
+          { OR: [{ userId }, { workspace: accessibleWorkspaceWhere(userId) }] },
+          workspaceId ? { workspaceId } : {},
+        ],
       },
       orderBy: { name: 'asc' },
       include: {
         _count: { select: { documents: true } },
-        workspace: { select: { id: true, name: true } },
+        workspace: { select: { id: true, name: true, userId: true, members: { where: { userId, status: 'ACTIVE' }, select: { role: true } } } },
       },
     });
 
-    return reply.send({ folders });
+    return reply.send({
+      folders: folders.map(({ workspace, ...f }) => {
+        const role = !workspace ? null : workspace.userId === userId ? 'OWNER' : workspace.members[0]?.role ?? null;
+        return {
+          ...f,
+          workspace: workspace ? { id: workspace.id, name: workspace.name } : null,
+          isOwner: f.userId === userId,
+          // Whether the user can put their documents into this folder.
+          canAddDocuments: workspace ? role === 'OWNER' || role === 'EDITOR' : f.userId === userId,
+        };
+      }),
+    });
   });
 
   app.post('/', async (req, reply) => {
@@ -34,11 +49,8 @@ export async function folderRoutes(app: FastifyInstance) {
       workspaceId: z.string().uuid().optional(),
     }).parse(req.body);
 
-    if (workspaceId) {
-      const workspace = await prisma.workspace.findFirst({ where: { id: workspaceId, userId } });
-      if (!workspace) {
-        return reply.code(404).send({ error: 'Workspace not found' });
-      }
+    if (workspaceId && !canEdit(await workspaceRole(userId, workspaceId))) {
+      return reply.code(404).send({ error: 'Workspace not found' });
     }
 
     const folder = await prisma.folder.create({
@@ -62,11 +74,8 @@ export async function folderRoutes(app: FastifyInstance) {
       return reply.code(404).send({ error: 'Folder not found' });
     }
 
-    if (body.workspaceId) {
-      const workspace = await prisma.workspace.findFirst({ where: { id: body.workspaceId, userId } });
-      if (!workspace) {
-        return reply.code(404).send({ error: 'Workspace not found' });
-      }
+    if (body.workspaceId && !canEdit(await workspaceRole(userId, body.workspaceId))) {
+      return reply.code(404).send({ error: 'Workspace not found' });
     }
 
     const updated = await prisma.folder.update({
@@ -88,7 +97,8 @@ export async function folderRoutes(app: FastifyInstance) {
     const userId = req.user!.id;
     const { id } = req.params as { id: string };
 
-    const folder = await prisma.folder.findFirst({ where: { id, userId } });
+    // The folder's creator or the owner of its workspace may delete it.
+    const folder = await prisma.folder.findFirst({ where: { id, OR: [{ userId }, { workspace: { userId } }] } });
     if (!folder) {
       return reply.code(404).send({ error: 'Folder not found' });
     }

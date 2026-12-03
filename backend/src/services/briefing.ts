@@ -1,4 +1,5 @@
 import { prisma } from '../utils/prisma';
+import { accessibleDocumentWhere } from './workspaceAccess';
 import { getSimpleLLMResponse } from './llm';
 
 /**
@@ -54,7 +55,7 @@ export function spread<T>(items: T[], max: number): T[] {
 
 async function loadPassages(userId: string, documentIds: string[], perDocument: number): Promise<{ passages: Passage[]; documents: { id: string; name: string }[] }> {
   const docs = await prisma.document.findMany({
-    where: { userId, id: { in: documentIds }, status: 'READY' },
+    where: { AND: [{ id: { in: documentIds }, status: 'READY' }, accessibleDocumentWhere(userId)] },
     select: { id: true, name: true, chunks: { select: { text: true, pageNumber: true, startIndex: true }, orderBy: { startIndex: 'asc' } } },
   });
   if (docs.length === 0) throw new BriefingInputError('No ready documents to work with. Wait until processing has finished.');

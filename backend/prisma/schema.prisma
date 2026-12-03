@@ -70,6 +70,7 @@ model User {
   workspaces    Workspace[]
   folders       Folder[]
   notifications Notification[]
+  memberships   WorkspaceMember[] @relation("WorkspaceMemberships")
 }
 
 /// Admin-controlled switches (sign-ups, maintenance mode, ...).
@@ -256,8 +257,30 @@ model Workspace {
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   folders Folder[]
+  members WorkspaceMember[]
 
   @@index([userId])
+}
+
+/// A person invited to a workspace. The workspace owner (Workspace.userId)
+/// is not listed here. Invites are by email; userId is set on acceptance.
+model WorkspaceMember {
+  id          String    @id @default(uuid())
+  workspaceId String
+  email       String
+  userId      String?
+  role        String    @default("VIEWER") // EDITOR | VIEWER
+  status      String    @default("PENDING") // PENDING | ACTIVE
+  invitedById String
+  createdAt   DateTime  @default(now())
+  acceptedAt  DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User?     @relation("WorkspaceMemberships", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, email])
+  @@index([userId])
+  @@index([email])
 }
 
 model Folder {

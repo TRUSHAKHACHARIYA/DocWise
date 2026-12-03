@@ -1,4 +1,5 @@
 import { prisma } from '../utils/prisma';
+import { accessibleDocumentWhere } from './workspaceAccess';
 import { getSimpleLLMResponse } from './llm';
 
 export interface CompareDifference {
@@ -25,7 +26,7 @@ export async function compareDocuments(
   }
 
   const documents = await prisma.document.findMany({
-    where: { userId, id: { in: documentIds }, status: 'READY' },
+    where: { AND: [{ id: { in: documentIds }, status: 'READY' }, accessibleDocumentWhere(userId)] },
     include: {
       chunks: { take: 12, orderBy: { startIndex: 'asc' } },
     },
