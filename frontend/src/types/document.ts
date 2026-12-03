@@ -42,6 +42,10 @@ export interface UIDocument {
   folderName?: string | null;
   /** "web" for pages added from a URL, "file" for uploads. */
   source: "file" | "web";
+  /** False for documents shared with you through a workspace. */
+  isOwner: boolean;
+  ownerName?: string;
+  workspaceName?: string | null;
 }
 
 /** Friendly file-kind used by the type filter. */

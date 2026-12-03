@@ -12,6 +12,7 @@ import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Skeleton from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
+import { toast } from "@/store/toastStore";
 import { useDocuments } from "@/hooks/useDocuments";
 import { useFolders } from "@/hooks/useFolders";
 import type { Folder } from "@/types/workspace";
@@ -93,8 +94,10 @@ export default function DocumentsPage() {
   };
 
   const handleBulkDeleteClick = () => {
-    if (selectedIds.length > 0) {
-      setDeleteModal({ isOpen: true, ids: selectedIds });
+    // Only your own documents can be deleted; shared ones are skipped.
+    const own = selectedIds.filter((id) => documents.find((d) => d.id === id)?.isOwner);
+    if (own.length > 0) {
+      setDeleteModal({ isOpen: true, ids: own });
     }
   };
 
@@ -112,7 +115,9 @@ export default function DocumentsPage() {
   };
 
   const confirmMove = async (folderId: string | null) => {
-    await moveDocumentsToFolder(selectedIds, folderId, reloadOptions);
+    const own = selectedIds.filter((id) => documents.find((d) => d.id === id)?.isOwner);
+    if (own.length < selectedIds.length) toast.info("Shared documents were skipped", "Only the person who uploaded a document can move it.");
+    if (own.length) await moveDocumentsToFolder(own, folderId, reloadOptions);
     setSelectedIds([]);
     setMoveModalOpen(false);
     await loadFolders();
@@ -374,7 +379,7 @@ export default function DocumentsPage() {
             <FolderOpen size={16} />
             Unfiled
           </button>
-          {folders.map((folder) => (
+          {folders.filter((folder) => folder.canAddDocuments !== false).map((folder) => (
             <button
               key={folder.id}
               type="button"
@@ -383,6 +388,7 @@ export default function DocumentsPage() {
             >
               <FolderOpen size={16} />
               {folder.name}
+              {folder.workspace && <span className="ml-auto text-xs font-normal text-[var(--ink-faint)]">{folder.workspace.name}</span>}
             </button>
           ))}
           {folders.length === 0 && (

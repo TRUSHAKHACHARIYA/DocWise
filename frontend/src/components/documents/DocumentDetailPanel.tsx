@@ -53,7 +53,7 @@ export default function DocumentDetailPanel({ document, onClose, onDelete, onRep
 
   if (!document) return null;
   const kind = docKind(document);
-  const canReprocess = document.source === "file" && document.status !== "PROCESSING";
+  const canReprocess = document.isOwner && document.source === "file" && document.status !== "PROCESSING";
 
   const openFile = async () => {
     setBusy("open");
@@ -104,9 +104,13 @@ export default function DocumentDetailPanel({ document, onClose, onDelete, onRep
       description={document.detailedStatus || undefined}
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <Button variant="outline" size="sm" className="gap-2 text-red-600" onClick={() => { onDelete(document.id); onClose(); }}>
-            <Trash2 size={16} /> Delete
-          </Button>
+          {document.isOwner ? (
+            <Button variant="outline" size="sm" className="gap-2 text-red-600" onClick={() => { onDelete(document.id); onClose(); }}>
+              <Trash2 size={16} /> Delete
+            </Button>
+          ) : (
+            <span className="text-xs font-semibold text-slate-500">Shared by {document.ownerName ?? "a teammate"}</span>
+          )}
           <div className="flex flex-wrap gap-2">
             {canReprocess && (
               <Button variant="outline" size="sm" className="gap-2" onClick={reprocess} loading={busy === "reprocess"}>

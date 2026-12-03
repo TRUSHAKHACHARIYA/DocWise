@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Bell, CheckCircle2, AlertTriangle, Users } from "lucide-react";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -100,7 +100,9 @@ export default function NotificationBell() {
                   >
                     {n.type === "DOCUMENT_FAILED"
                       ? <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-500" />
-                      : <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-500" />}
+                      : n.type === "WORKSPACE_INVITE"
+                        ? <Users size={16} className="mt-0.5 shrink-0 text-brand-500" />
+                        : <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-500" />}
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-slate-800">{n.title}</span>
                       {n.body && <span className="line-clamp-2 block text-xs text-slate-500">{n.body}</span>}

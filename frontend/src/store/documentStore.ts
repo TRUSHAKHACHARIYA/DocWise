@@ -43,6 +43,9 @@ export function toUIDocument(d: any): UIDocument {
     chunkCount: d.chunkCount ?? 0,
     folderName: d.folder?.name ?? null,
     source,
+    isOwner: d.isOwner !== false,
+    ownerName: d.ownerName,
+    workspaceName: d.folder?.workspace?.name ?? null,
   };
 }
 

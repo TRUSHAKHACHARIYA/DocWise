@@ -15,6 +15,9 @@ interface Document {
   progress?: number;
   errorReason?: string;
   retryCount?: number;
+  isOwner?: boolean;
+  ownerName?: string;
+  workspaceName?: string | null;
 }
 
 interface DocumentCardProps {
@@ -57,12 +60,12 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
         </div>
         
         <div className="flex items-center gap-1">
-          <button 
+          {document.isOwner !== false && <button 
             onClick={() => onDelete(document.id)}
             className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
           >
             <Trash2 size={18} />
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -79,6 +82,11 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
           <span className="w-1 h-1 rounded-full bg-slate-300" />
           <span className="text-xs font-bold text-slate-400">{document.size}</span>
         </div>
+        {document.isOwner === false && (
+          <p className="mt-1 truncate text-[11px] font-semibold text-brand-600" title={document.workspaceName ? `In ${document.workspaceName}` : undefined}>
+            Shared by {document.ownerName ?? "a teammate"}{document.workspaceName ? ` · ${document.workspaceName}` : ""}
+          </p>
+        )}
         {isFailed && document.errorReason && (
           <p className="mt-2 text-[10px] font-bold text-red-500 uppercase tracking-tight line-clamp-1 bg-red-50 px-2 py-1 rounded-lg border border-red-100">
             {document.errorReason}
