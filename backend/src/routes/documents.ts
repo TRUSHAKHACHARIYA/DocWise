@@ -23,6 +23,9 @@ import { ingestionQueue } from '../services/queue';
 import { scrapeUrl } from '../services/scraper';
 import { deleteVectorsByDocumentId } from '../services/vectorStore';
 import { looksSuspiciousTextPayload, validateUploadMimeType, validateUploadSignature } from '../utils/uploadSecurity';
+import { checkQuestionLimit } from '../middleware/usageLimits';
+import { summarizeDocument, BriefingInputError } from '../services/briefing';
+import { Prisma } from '@prisma/client';
 
 export async function documentRoutes(app: FastifyInstance) {
   app.register(multipart, {
@@ -247,7 +250,7 @@ export async function documentRoutes(app: FastifyInstance) {
       await prisma.chunk.deleteMany({ where: { documentId: document.id } });
       const updated = await prisma.document.update({
         where: { id: document.id },
-        data: { status: 'PROCESSING', progress: 0, detailedStatus: 'Queued for re-processing', errorReason: null, chunkCount: 0 },
+        data: { status: 'PROCESSING', progress: 0, detailedStatus: 'Queued for re-processing', errorReason: null, chunkCount: 0, summary: Prisma.DbNull },
       });
       await ingestionQueue.add('process-file', {
         documentId: document.id,
@@ -260,6 +263,40 @@ export async function documentRoutes(app: FastifyInstance) {
     } catch (error) {
       app.log.error(error);
       return reply.code(500).send({ error: 'Could not start re-processing' });
+    }
+  });
+
+  // Cached summary, if one was generated.
+  app.get('/:id/summary', async (req, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const document = await prisma.document.findFirst({ where: { id, userId: req.user!.id }, select: { summary: true } });
+    if (!document) return reply.code(404).send({ error: 'Document not found' });
+    return reply.send({ summary: document.summary ?? null });
+  });
+
+  // Generate (or return the cached) cited summary. Generating counts as one
+  // question; returning a cached summary is free.
+  app.post('/:id/summary', async (req, reply) => {
+    const userId = req.user!.id;
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const { refresh } = z.object({ refresh: z.boolean().optional() }).parse(req.body ?? {});
+    const document = await prisma.document.findFirst({ where: { id, userId }, select: { status: true, summary: true } });
+    if (!document) return reply.code(404).send({ error: 'Document not found' });
+    if (document.summary && !refresh) return reply.send({ summary: document.summary, cached: true });
+    if (document.status !== 'READY') return reply.code(409).send({ error: 'The document is not ready yet.' });
+
+    await checkQuestionLimit(req, reply);
+    if (reply.sent) return;
+
+    try {
+      const summary = await summarizeDocument(userId, id);
+      await prisma.document.update({ where: { id }, data: { summary: summary as unknown as Prisma.InputJsonValue } });
+      await incrementUsage(userId, 'questionsUsed');
+      return reply.send({ summary, cached: false });
+    } catch (error: any) {
+      app.log.error(error);
+      if (error instanceof BriefingInputError) return reply.code(400).send({ error: error.message });
+      return reply.code(502).send({ error: 'Could not generate a summary. Please try again.' });
     }
   });
 

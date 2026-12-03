@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, Plus, LayoutGrid, List, FileText, Trash2, FolderOpen, FolderInput } from "lucide-react";
+import { Search, Plus, LayoutGrid, List, FileText, Trash2, FolderOpen, FolderInput, Sparkles } from "lucide-react";
 import UploadZone from "@/components/documents/UploadZone";
 import DocumentCard from "@/components/documents/DocumentCard";
 import DocumentDetailPanel from "@/components/documents/DocumentDetailPanel";
+import BriefingModal from "@/components/documents/BriefingModal";
 import { docKind, type DocKind } from "@/types/document";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
@@ -38,6 +39,7 @@ export default function DocumentsPage() {
   const [kindFilter, setKindFilter] = useState<"all" | DocKind>("all");
   const [sortKey, setSortKey] = useState<SortKey>("newest");
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [briefingOpen, setBriefingOpen] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -226,6 +228,17 @@ export default function DocumentsPage() {
               <FolderInput size={16} />
               Move to folder
             </Button>
+            <Button
+              variant="outline"
+              onClick={() => setBriefingOpen(true)}
+              className="gap-2"
+              size="sm"
+              disabled={selectedIds.length > 5}
+              title={selectedIds.length > 5 ? "Select up to 5 documents" : undefined}
+            >
+              <Sparkles size={16} />
+              Create briefing
+            </Button>
           </div>
         )}
 
@@ -329,6 +342,12 @@ export default function DocumentsPage() {
           )}
         </div>
       )}
+
+      <BriefingModal
+        isOpen={briefingOpen}
+        onClose={() => setBriefingOpen(false)}
+        documentIds={selectedIds.filter((id) => documents.find((d) => d.id === id)?.status === "READY")}
+      />
 
       <DocumentDetailPanel
         document={documents.find((d) => d.id === detailId) ?? null}

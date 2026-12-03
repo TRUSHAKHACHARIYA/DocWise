@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Document, DocStatus, UIDocument } from "@/types/document";
+import { docKind, type Document, type DocStatus, type UIDocument } from "@/types/document";
 
 interface DocumentStore {
   documents: UIDocument[];
@@ -24,10 +24,11 @@ const formatSize = (bytes: number) => {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function toUIDocument(d: any): UIDocument {
+  const source: UIDocument['source'] = typeof d.s3Key === 'string' && d.s3Key.startsWith('web/') ? 'web' : 'file';
   return {
     id: d.id,
     name: d.name,
-    type: d.mimeType?.split('/').pop()?.toUpperCase() || 'FILE',
+    type: docKind({ mimeType: d.mimeType ?? '', source, name: d.name }),
     size: formatSize(d.sizeBytes),
     status: d.status,
     uploadedAt: new Date(d.createdAt).toLocaleDateString(),
@@ -41,7 +42,7 @@ export function toUIDocument(d: any): UIDocument {
     pageCount: d.pageCount ?? 0,
     chunkCount: d.chunkCount ?? 0,
     folderName: d.folder?.name ?? null,
-    source: typeof d.s3Key === 'string' && d.s3Key.startsWith('web/') ? 'web' : 'file',
+    source,
   };
 }
 

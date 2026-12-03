@@ -85,6 +85,7 @@ model Document {
   progress   Int       @default(0)
   errorReason String?
   retryCount  Int       @default(0)
+  summary     Json?     // cached DocumentSummary (cleared on re-process)
 
 
   createdAt  DateTime  @default(now())

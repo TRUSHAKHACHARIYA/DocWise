@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink, RotateCcw, Trash2, MessageSquare, AlertTriangle } from "lucide-react";
+import { ExternalLink, RotateCcw, Trash2, MessageSquare, AlertTriangle, Sparkles } from "lucide-react";
+import CitedPoints, { type CitedPoint } from "@/components/documents/CitedPoints";
 import Link from "next/link";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
@@ -25,13 +26,30 @@ interface Detail {
 
 export default function DocumentDetailPanel({ document, onClose, onDelete, onReprocessed }: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [busy, setBusy] = useState<"open" | "reprocess" | null>(null);
+  const [busy, setBusy] = useState<"open" | "reprocess" | "summary" | null>(null);
+  const [summary, setSummary] = useState<{ overview: string; keyPoints: CitedPoint[]; generatedAt: string } | null>(null);
 
+  const docId = document?.id;
   useEffect(() => {
     setDetail(null);
+    setSummary(null);
+    if (!docId) return;
+    api.get(`/documents/${docId}`).then((r) => setDetail(r.data.document)).catch(() => {});
+    api.get(`/documents/${docId}/summary`).then((r) => setSummary(r.data.summary)).catch(() => {});
+  }, [docId]);
+
+  const summarize = async (refresh = false) => {
     if (!document) return;
-    api.get(`/documents/${document.id}`).then((r) => setDetail(r.data.document)).catch(() => {});
-  }, [document]);
+    setBusy("summary");
+    try {
+      const { data } = await api.post(`/documents/${document.id}/summary`, { refresh });
+      setSummary(data.summary);
+    } catch (err: any) {
+      toast.error("Could not summarise", err.response?.data?.message || err.response?.data?.error || "Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  };
 
   if (!document) return null;
   const kind = docKind(document);
@@ -120,6 +138,28 @@ export default function DocumentDetailPanel({ document, onClose, onDelete, onRep
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
             <span className="break-words">{document.errorReason}</span>
           </div>
+        )}
+        {document.status === "READY" && (
+          <section className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-500">Summary</h4>
+              {summary ? (
+                <button type="button" onClick={() => summarize(true)} disabled={busy === "summary"} className="text-xs font-bold text-brand-600 hover:underline disabled:opacity-50">
+                  {busy === "summary" ? "Regenerating…" : "Regenerate"}
+                </button>
+              ) : null}
+            </div>
+            {summary ? (
+              <div className="space-y-3">
+                <p className="text-sm leading-6 text-slate-700">{summary.overview}</p>
+                <CitedPoints points={summary.keyPoints} />
+              </div>
+            ) : (
+              <Button size="sm" variant="outline" className="gap-2" onClick={() => summarize(false)} loading={busy === "summary"}>
+                <Sparkles size={16} /> Summarize with citations
+              </Button>
+            )}
+          </section>
         )}
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
           {rows.map(([label, value]) => (

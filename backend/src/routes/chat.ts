@@ -23,6 +23,7 @@ import createDOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
 import { ensureOwnedDocuments } from '../services/chatAccess';
 import { compareDocuments } from '../services/compare';
+import { createBriefing, BriefingInputError } from '../services/briefing';
 
 const window = new JSDOM('').window;
 const DOMPurify = createDOMPurify(window);
@@ -61,6 +62,25 @@ export async function chatRoutes(app: FastifyInstance) {
       return reply.send(result);
     } catch (error: any) {
       return reply.code(400).send({ error: error.message || 'Comparison failed' });
+    }
+  });
+
+  // Cited briefing across 1-5 documents.
+  app.post('/briefing', { preHandler: [checkQuestionLimit] }, async (req, reply) => {
+    const userId = req.user!.id;
+    const { documentIds, topic } = z.object({
+      documentIds: z.array(z.string().uuid()).min(1).max(5),
+      topic: z.string().trim().max(200).optional(),
+    }).parse(req.body);
+    const ownedIds = await ensureOwnedDocuments(userId, documentIds);
+    try {
+      const briefing = await createBriefing(userId, ownedIds, topic || undefined);
+      await incrementUsage(userId, 'questionsUsed');
+      return reply.send({ briefing });
+    } catch (error: any) {
+      app.log.error(error);
+      if (error instanceof BriefingInputError) return reply.code(400).send({ error: error.message });
+      return reply.code(502).send({ error: 'Could not create the briefing. Please try again.' });
     }
   });
 
