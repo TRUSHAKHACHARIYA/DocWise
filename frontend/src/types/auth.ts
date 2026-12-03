@@ -8,4 +8,6 @@ export interface User {
   plan: "FREE" | "STARTER" | "PRO" | "ENTERPRISE";
   verifiedAt: string | null;
   createdAt: string;
+  /** Temporary link to the profile picture, or null. */
+  avatarUrl?: string | null;
 }

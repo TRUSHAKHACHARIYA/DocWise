@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import Avatar from "@/components/ui/Avatar";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { User, Lock, Shield, Key, Trash2, Save, History, Globe, CheckCircle } from "lucide-react";
@@ -57,6 +58,44 @@ export default function SettingsPage() {
       toast.error("Error", "Failed to load activity logs.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const avatarInput = useRef<HTMLInputElement>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+
+  const handleAvatarChosen = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Image too large", "Choose an image of 2 MB or less.");
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const { data } = await api.post("/user/avatar", form, { headers: { "Content-Type": "multipart/form-data" } });
+      updateUser({ avatarUrl: data.avatarUrl });
+      toast.success("Photo updated");
+    } catch (err: any) {
+      toast.error("Could not upload photo", err.response?.data?.error || "Please try again.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleAvatarRemove = async () => {
+    setAvatarBusy(true);
+    try {
+      await api.delete("/user/avatar");
+      updateUser({ avatarUrl: null });
+      toast.success("Photo removed");
+    } catch (err: any) {
+      toast.error("Could not remove photo", err.response?.data?.error || "Please try again.");
+    } finally {
+      setAvatarBusy(false);
     }
   };
 
@@ -150,13 +189,21 @@ export default function SettingsPage() {
             <div className="space-y-10 animate-fade-in">
               <div className="flex flex-col sm:flex-row items-center gap-8 pb-10 border-b border-slate-50">
                 <div className="relative group">
-                    <div className="w-24 h-24 rounded-[2rem] bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white text-4xl font-black shadow-2xl shrink-0 group-hover:scale-105 transition-transform duration-500">
-                    {user?.name?.charAt(0) || "U"}
-                    </div>
+                  <Avatar name={user?.name} src={user?.avatarUrl} className="w-24 h-24 rounded-[2rem] bg-gradient-to-tr from-brand-600 to-indigo-500 text-white text-4xl font-black shadow-2xl shrink-0" />
                 </div>
                 <div className="text-center sm:text-left">
                   <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Identity</h3>
-                  <p className="text-sm text-slate-500 mt-1 font-medium">Update your profile information and avatar.</p>
+                  <p className="text-sm text-slate-500 mt-1 font-medium">Update your profile information and picture.</p>
+                  <div className="flex items-center gap-3 mt-4 justify-center sm:justify-start">
+                    <input ref={avatarInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleAvatarChosen} />
+                    <Button type="button" size="sm" className="rounded-xl" loading={avatarBusy} onClick={() => avatarInput.current?.click()}>
+                      {user?.avatarUrl ? "Change photo" : "Upload photo"}
+                    </Button>
+                    {user?.avatarUrl && (
+                      <Button type="button" size="sm" variant="outline" className="rounded-xl" disabled={avatarBusy} onClick={handleAvatarRemove}>Remove</Button>
+                    )}
+                  </div>
+                  <p className="mt-2 text-xs text-slate-400">PNG, JPG or WebP, up to 2 MB.</p>
                 </div>
               </div>
 

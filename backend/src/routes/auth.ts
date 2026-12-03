@@ -4,6 +4,7 @@ import { prisma } from '../utils/prisma';
 import { hashPassword, comparePassword, generateTokens, verifyRefreshToken, issuedBeforePasswordChange } from '../utils/auth';
 import { v4 as uuidv4 } from 'uuid';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/email';
+import { getAvatarUrl } from '../services/fileStorage';
 import { logAudit } from '../services/audit';
 import { getTrialEndDate } from '../services/usage';
 
@@ -128,8 +129,10 @@ export async function authRoutes(app: FastifyInstance) {
           email: user.email,
           name: user.name,
           plan: user.plan,
+          role: user.role,
           verified: !!user.verifiedAt,
           verifiedAt: user.verifiedAt,
+          avatarUrl: await getAvatarUrl(user.avatarKey),
         },
         accessToken: tokens.accessToken,
         csrfToken: reply.generateCsrf(),
@@ -222,7 +225,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       return reply.send({
         message: 'Email verified successfully',
-        user: { id: user.id, email: user.email, name: user.name, plan: user.plan, verifiedAt: updatedUser.verifiedAt },
+        user: { id: user.id, email: user.email, name: user.name, plan: user.plan, role: user.role, verifiedAt: updatedUser.verifiedAt, avatarUrl: await getAvatarUrl(user.avatarKey) },
         accessToken: tokens.accessToken,
         csrfToken: reply.generateCsrf(),
       });
