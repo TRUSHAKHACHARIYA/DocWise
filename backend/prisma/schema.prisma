@@ -57,6 +57,7 @@ model User {
   // password change/reset).
   passwordChangedAt   DateTime?
   avatarKey           String?   // profile picture in object storage
+  notifyByEmail       Boolean   @default(false) // also email document ready/failed notifications
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
@@ -68,6 +69,22 @@ model User {
   feedbacks     Feedback[]
   workspaces    Workspace[]
   folders       Folder[]
+  notifications Notification[]
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String    // DOCUMENT_READY | DOCUMENT_FAILED | ...
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model Document {

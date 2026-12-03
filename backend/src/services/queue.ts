@@ -6,6 +6,7 @@ import { processTextIngestion } from '../modules/ingestion/ingestion.service';
 import { prisma } from '../utils/prisma';
 import { logger } from '../utils/logger';
 import { downloadFile } from './fileStorage';
+import { notifyDocumentStatus } from './notifications';
 
 export type FileIngestionJob = {
   documentId: string;
@@ -87,7 +88,13 @@ export function getDeadLetterQueue(): Queue<DeadLetterJobData> {
   return deadLetterQueue;
 }
 
-async function processIngestionData(name: string, data: IngestionJobData, attemptsMade: number = 0) {
+/**
+ * attemptsMade: earlier failed attempts of this job; maxAttempts: total allowed.
+ * A failure with attempts left keeps the document PROCESSING ("Retrying…")
+ * instead of flashing FAILED; only the final failure marks it FAILED and
+ * notifies the user.
+ */
+export async function processIngestionData(name: string, data: IngestionJobData, attemptsMade: number = 0, maxAttempts: number = 1) {
   const { documentId, userId } = data;
 
   try {
@@ -109,15 +116,17 @@ async function processIngestionData(name: string, data: IngestionJobData, attemp
 
     throw new Error(`Unsupported ingestion job name: ${name}`);
   } catch (error: any) {
-    logger.error(`Ingestion job failed for document ${documentId}`, { error: error?.message, attempt: attemptsMade });
+    const attempt = attemptsMade + 1;
+    const isFinal = attempt >= maxAttempts;
+    const reason = error?.message || 'Unknown error';
+    logger.error(`Ingestion job failed for document ${documentId}`, { error: reason, attempt, maxAttempts });
     await prisma.document.update({
       where: { id: documentId },
-      data: { 
-        status: 'FAILED',
-        errorReason: error?.message || 'Unknown error',
-        retryCount: attemptsMade
-      },
-    });
+      data: isFinal
+        ? { status: 'FAILED', errorReason: reason, retryCount: attemptsMade, detailedStatus: null }
+        : { status: 'PROCESSING', errorReason: reason, retryCount: attempt, detailedStatus: `Retrying (attempt ${attempt + 1} of ${maxAttempts})` },
+    }).catch(() => {});
+    if (isFinal) await notifyDocumentStatus(documentId, 'FAILED', reason);
     throw error;
   }
 }
@@ -144,7 +153,7 @@ export const initWorker = () => {
   const worker = new Worker<IngestionJobData>(
     queueName,
     async (job) => {
-      await processIngestionData(job.name, job.data, job.attemptsMade);
+      await processIngestionData(job.name, job.data, job.attemptsMade, job.opts.attempts ?? 1);
     },
     { connection: getConnection() }
   );

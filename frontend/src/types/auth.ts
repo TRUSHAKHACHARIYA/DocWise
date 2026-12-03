@@ -10,4 +10,6 @@ export interface User {
   createdAt: string;
   /** Temporary link to the profile picture, or null. */
   avatarUrl?: string | null;
+  /** Also email document ready/failed notifications. */
+  notifyByEmail?: boolean;
 }

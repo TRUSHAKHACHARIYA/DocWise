@@ -17,6 +17,13 @@ export async function userRoutes(app: FastifyInstance) {
   app.register(multipart, { limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
   app.addHook('preHandler', requireAuth);
 
+  // Notification preferences.
+  app.patch('/preferences', async (req, reply) => {
+    const { notifyByEmail } = z.object({ notifyByEmail: z.boolean() }).parse(req.body);
+    const user = await prisma.user.update({ where: { id: req.user!.id }, data: { notifyByEmail }, select: { notifyByEmail: true } });
+    return reply.send({ preferences: user });
+  });
+
   // Upload or replace the profile picture.
   app.post('/avatar', async (req, reply) => {
     const file = await req.file();
@@ -73,6 +80,7 @@ export async function userRoutes(app: FastifyInstance) {
         verifiedAt: true,
         trialEndsAt: true,
         avatarKey: true,
+        notifyByEmail: true,
         subscription: true
       }
     });
@@ -99,6 +107,7 @@ export async function userRoutes(app: FastifyInstance) {
           verifiedAt: user.verifiedAt,
           trialEndsAt: user.trialEndsAt,
           avatarUrl: await getAvatarUrl(user.avatarKey),
+          notifyByEmail: user.notifyByEmail,
           inTrial
       },
       usage: {

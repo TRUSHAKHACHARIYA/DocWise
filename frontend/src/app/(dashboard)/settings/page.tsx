@@ -61,6 +61,21 @@ export default function SettingsPage() {
     }
   };
 
+  const [prefsBusy, setPrefsBusy] = useState(false);
+  const toggleEmailNotifications = async () => {
+    const next = !user?.notifyByEmail;
+    setPrefsBusy(true);
+    try {
+      await api.patch("/user/preferences", { notifyByEmail: next });
+      updateUser({ notifyByEmail: next });
+      toast.success(next ? "Email notifications on" : "Email notifications off");
+    } catch (err: any) {
+      toast.error("Could not save", err.response?.data?.error || "Please try again.");
+    } finally {
+      setPrefsBusy(false);
+    }
+  };
+
   const avatarInput = useRef<HTMLInputElement>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
 
@@ -231,6 +246,24 @@ export default function SettingsPage() {
                   </Button>
                 </div>
               </form>
+
+              <div className="flex items-start justify-between gap-6 border-t border-slate-50 pt-8">
+                <div>
+                  <h3 className="text-sm font-black uppercase tracking-tight text-slate-900">Email notifications</h3>
+                  <p className="mt-1 text-sm text-slate-500">Email me when a document is ready or could not be processed. You always see these under the bell icon.</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!!user?.notifyByEmail}
+                  aria-label="Email notifications"
+                  disabled={prefsBusy}
+                  onClick={toggleEmailNotifications}
+                  className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50", user?.notifyByEmail ? "bg-brand-600" : "bg-slate-200")}
+                >
+                  <span className={cn("absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all", user?.notifyByEmail ? "left-6" : "left-1")} />
+                </button>
+              </div>
             </div>
           )}
 

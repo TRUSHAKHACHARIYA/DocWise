@@ -20,6 +20,7 @@ import { adminRoutes } from "./routes/admin";
 import { apiKeyRoutes } from "./routes/apiKeys";
 import { feedbackRoutes } from "./routes/feedback";
 import { folderRoutes } from "./routes/folders";
+import { notificationRoutes } from "./routes/notifications";
 import { workspaceRoutes } from "./routes/workspaces";
 
 type HttpMetricEntry = {
@@ -137,6 +138,7 @@ export const buildApp = (opts = {}) => {
   app.register(apiKeyRoutes, { prefix: "/api/keys" });
   app.register(feedbackRoutes, { prefix: "/api/feedback" });
   app.register(folderRoutes, { prefix: "/api/folders" });
+  app.register(notificationRoutes, { prefix: "/api/notifications" });
   app.register(workspaceRoutes, { prefix: "/api/workspaces" });
 
   app.get("/", async () => {
