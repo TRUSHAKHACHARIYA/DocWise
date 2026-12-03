@@ -79,7 +79,7 @@ export default function ChatPage() {
         heading: m.role === "USER" ? "Question" : "Answer",
         meta: new Date(m.createdAt).toLocaleString(),
         body: m.content,
-        citations: (m.sources ?? []).map((src) => ({ docName: src.docName, page: src.page, text: src.text })),
+        citations: (m.sources ?? []).map((src) => ({ docName: src.title, page: src.page, text: src.excerpt })),
       })),
     }, format, `docwise-${title}`);
     if (!ok) toast.error("Pop-up blocked", "Allow pop-ups for this site to save as PDF.");

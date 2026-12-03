@@ -27,6 +27,21 @@ import { compareDocuments } from '../services/compare';
 const window = new JSDOM('').window;
 const DOMPurify = createDOMPurify(window);
 
+/** Stored chunks (RetrievedChunk[] as JSON) -> the citation shape the client uses. */
+export function formatStoredSources(raw: unknown): { title: string; excerpt: string; page?: number; documentId?: string }[] {
+  let list: unknown = raw;
+  if (typeof raw === 'string') {
+    try { list = JSON.parse(raw); } catch { return []; }
+  }
+  if (!Array.isArray(list)) return [];
+  return list.map((c: any) => ({
+    title: c.title ?? c.documentName ?? 'Document',
+    excerpt: c.excerpt ?? c.text ?? '',
+    page: c.page ?? undefined,
+    documentId: c.documentId,
+  }));
+}
+
 export async function chatRoutes(app: FastifyInstance) {
   app.addHook('preHandler', requireVerified);
 
@@ -112,7 +127,10 @@ export async function chatRoutes(app: FastifyInstance) {
     });
 
     if (!session) return reply.code(404).send({ error: 'Session not found' });
-    return reply.send({ session });
+    // Messages store their retrieved chunks as JSON; return them in the same
+    // shape the live stream sends, so citations survive a reload.
+    const messages = session.messages.map((m) => ({ ...m, sources: formatStoredSources(m.sources) }));
+    return reply.send({ session: { ...session, messages } });
   });
 
   // Update session documents
