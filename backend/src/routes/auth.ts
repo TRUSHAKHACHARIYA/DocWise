@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../utils/prisma';
-import { hashPassword, comparePassword, generateTokens, verifyRefreshToken } from '../utils/auth';
+import { hashPassword, comparePassword, generateTokens, verifyRefreshToken, issuedBeforePasswordChange } from '../utils/auth';
 import { v4 as uuidv4 } from 'uuid';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/email';
 import { logAudit } from '../services/audit';
@@ -163,6 +163,10 @@ export async function authRoutes(app: FastifyInstance) {
         return reply.code(401).send({ error: 'Invalid token' });
       }
 
+      if (issuedBeforePasswordChange(decoded.iat, user.passwordChangedAt)) {
+        return reply.code(401).send({ error: 'Session ended because the password was changed. Please sign in again.' });
+      }
+
       const tokens = generateTokens(user.id, user.role);
 
       reply.setCookie('refresh_token', tokens.refreshToken, {
@@ -291,7 +295,13 @@ export async function authRoutes(app: FastifyInstance) {
         data: { resetPasswordToken, resetPasswordExpires },
       });
 
-      await sendPasswordResetEmail(user.email, user.name, resetPasswordToken);
+      // Answer the same way whether or not the email could be sent, so the
+      // response never reveals which addresses have accounts.
+      try {
+        await sendPasswordResetEmail(user.email, user.name, resetPasswordToken);
+      } catch (emailError) {
+        app.log.error({ err: emailError }, 'Failed to send password reset email');
+      }
       await logAudit(user.id, 'PASSWORD_RESET_REQUESTED', 'User', user.id);
 
       return reply.send({ message: 'If an account exists with that email, a reset link has been sent.' });
@@ -325,6 +335,7 @@ export async function authRoutes(app: FastifyInstance) {
           passwordHash,
           resetPasswordToken: null,
           resetPasswordExpires: null,
+          passwordChangedAt: new Date(),
         },
       });
 

@@ -27,6 +27,14 @@ export const verifyAccessToken = (token: string) => {
   return jwt.verify(token, env.JWT_ACCESS_SECRET) as { userId: string, role: string };
 };
 
+/** True if a token issued at `iatSeconds` predates the user's last password change. */
+export const issuedBeforePasswordChange = (iatSeconds: number | undefined, passwordChangedAt: Date | null): boolean => {
+  if (!passwordChangedAt) return false;
+  if (!iatSeconds) return true;
+  // iat has 1-second resolution; tokens from the same second as the change are allowed.
+  return iatSeconds < Math.floor(passwordChangedAt.getTime() / 1000);
+};
+
 export const verifyRefreshToken = (token: string) => {
-  return jwt.verify(token, env.JWT_REFRESH_SECRET) as { userId: string, role: string };
+  return jwt.verify(token, env.JWT_REFRESH_SECRET) as { userId: string, role: string, iat?: number };
 };

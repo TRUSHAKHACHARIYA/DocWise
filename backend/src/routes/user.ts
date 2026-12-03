@@ -1,3 +1,4 @@
+import { generateTokens } from '../utils/auth';
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import bcrypt from 'bcrypt';
@@ -94,10 +95,21 @@ export async function userRoutes(app: FastifyInstance) {
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash }
+      data: { passwordHash, passwordChangedAt: new Date(Date.now() - 1000) }
     });
 
-    return reply.send({ message: 'Password updated successfully' });
+    // Other sessions end (their refresh tokens predate passwordChangedAt);
+    // keep this one signed in with a fresh refresh token.
+    const tokens = generateTokens(user.id, user.role);
+    reply.setCookie('refresh_token', tokens.refreshToken, {
+      path: '/api/auth/refresh',
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return reply.send({ message: 'Password updated successfully', accessToken: tokens.accessToken });
   });
 
   // Get API keys
