@@ -487,6 +487,7 @@ export default function LandingPage() {
             <a href="#use-cases" className="hover:text-[var(--ink)]">Use cases</a>
             <a href="#security" className="hover:text-[var(--ink)]">Security</a>
             <a href="#pricing" className="hover:text-[var(--ink)]">Pricing</a>
+            <a href="/docs" className="hover:text-[var(--ink)]">API</a>
             <a href="/privacy" className="hover:text-[var(--ink)]">Privacy</a>
             <a href="/terms" className="hover:text-[var(--ink)]">Terms</a>
           </div>

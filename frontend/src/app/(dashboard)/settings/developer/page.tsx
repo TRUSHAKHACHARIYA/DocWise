@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import api from "@/lib/api";
 import { toast } from "@/store/toastStore";
@@ -209,12 +210,14 @@ export default function DeveloperSettingsPage() {
                    </code>
                 </div>
                 <div className="space-y-2">
-                   <p className="text-[10px] font-black text-brand-400 uppercase tracking-widest">Endpoint Example</p>
-                   <code className="block p-4 bg-white/5 border border-white/10 rounded-xl font-mono text-sm leading-relaxed">
-                      POST /api/chat<br/>
-                      {JSON.stringify({ message: "What is in my docs?", session_id: "...", stream: true }, null, 2)}
+                   <p className="text-[10px] font-black text-brand-400 uppercase tracking-widest">Ask a question</p>
+                   <code className="block whitespace-pre-wrap p-4 bg-white/5 border border-white/10 rounded-xl font-mono text-sm leading-relaxed">
+                      {"POST /api/chat  → { \"documentIds\": [\"…\"] }  (returns session.id)\nPOST /api/chat/{session.id}/message  → { \"content\": \"What is in my docs?\" }"}
                    </code>
                 </div>
+                <Link href="/docs" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">
+                   Full API reference →
+                </Link>
              </div>
           </div>
         </>
