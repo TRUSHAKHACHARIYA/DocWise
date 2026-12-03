@@ -10,6 +10,7 @@ import * as Sentry from "@sentry/node";
 import { z } from "zod";
 import { env } from "./config/env";
 import { prisma } from "./utils/prisma";
+import { verifyAccessToken } from "./utils/auth";
 import { authRoutes } from "./routes/auth";
 import { documentRoutes } from "./routes/documents";
 import { chatRoutes } from "./routes/chat";
@@ -143,6 +144,37 @@ export const buildApp = (opts = {}) => {
 
   app.get("/", async () => {
     return { message: "DocWise API running" };
+  });
+
+  // Public switches the frontend needs before login (sign-up form, banner).
+  app.get("/api/settings/public", async () => {
+    const { getSettings } = await import("./services/systemSettings");
+    const s = await getSettings();
+    return { signupsEnabled: s.signupsEnabled, maintenanceMode: s.maintenanceMode, maintenanceMessage: s.maintenanceMode ? s.maintenanceMessage : null };
+  });
+
+  // Maintenance mode: everything except health checks, auth, public
+  // settings and payment webhooks answers 503 for non-admins.
+  app.addHook("onRequest", async (request, reply) => {
+    const path = request.url.split("?")[0];
+    if (!path.startsWith("/api/") || /^\/api\/(auth|settings\/public|webhooks)(\/|$)/.test(path)) return;
+    const { getSettings } = await import("./services/systemSettings");
+    let settings;
+    try {
+      settings = await getSettings();
+    } catch {
+      return; // never take the app down because settings couldn't be read
+    }
+    if (!settings.maintenanceMode) return;
+    const header = request.headers.authorization;
+    if (header?.startsWith("Bearer ") && !header.startsWith("Bearer dw_")) {
+      try {
+        if (verifyAccessToken(header.slice(7)).role === "ADMIN") return;
+      } catch {
+        // fall through: not a valid admin token
+      }
+    }
+    return reply.code(503).send({ error: settings.maintenanceMessage, code: "MAINTENANCE" });
   });
 
   app.get("/healthz", async () => {

@@ -72,6 +72,14 @@ model User {
   notifications Notification[]
 }
 
+/// Admin-controlled switches (sign-ups, maintenance mode, ...).
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
 model Notification {
   id        String    @id @default(uuid())
   userId    String

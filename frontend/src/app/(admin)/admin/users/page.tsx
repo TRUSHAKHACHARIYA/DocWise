@@ -4,11 +4,18 @@ import {
   Search,
   Mail,
   Trash2,
-  Zap,
   Shield,
+  ShieldOff,
+  BadgeCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAdmin } from "@/hooks/useAdmin";
+import { useAdmin, type AdminUser, type UserFilters } from "@/hooks/useAdmin";
+import { useAuth } from "@/hooks/useAuth";
+import Modal from "@/components/ui/Modal";
+import Button from "@/components/ui/Button";
+
+const PLANS: AdminUser["plan"][] = ["FREE", "STARTER", "PRO", "ENTERPRISE"];
+const selectClass = "rounded-xl bg-zinc-50 px-3 py-3 text-sm font-bold text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-900/10";
 
 // Matches the backend's default `limit` for GET /admin/users.
 const USERS_PAGE_SIZE = 20;
@@ -17,14 +24,18 @@ export default function AdminUsersPage() {
   const { users, totalUsers, isLoading, fetchUsers, updateUser, deleteUser } = useAdmin();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<UserFilters>({ sort: "newest" });
+  const [confirmDelete, setConfirmDelete] = useState<AdminUser | null>(null);
+  const { user: me } = useAuth();
   const totalPages = Math.max(1, Math.ceil(totalUsers / USERS_PAGE_SIZE));
+  const setFilter = (patch: UserFilters) => { setFilters((f) => ({ ...f, ...patch })); setPage(1); };
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchUsers(search, page);
+      fetchUsers(search, page, filters);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, page]);
+  }, [search, page, filters]);
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
@@ -49,7 +60,28 @@ export default function AdminUsersPage() {
             className="w-full pl-12 pr-4 py-3 bg-zinc-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-zinc-900/10 outline-none transition-all font-bold"
           />
         </div>
-        
+        <div className="flex flex-wrap gap-2">
+          <select aria-label="Filter by plan" value={filters.plan ?? ""} onChange={(e) => setFilter({ plan: e.target.value as UserFilters["plan"] })} className={selectClass}>
+            <option value="">All plans</option>
+            {PLANS.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+          <select aria-label="Filter by role" value={filters.role ?? ""} onChange={(e) => setFilter({ role: e.target.value as UserFilters["role"] })} className={selectClass}>
+            <option value="">All roles</option>
+            <option value="USER">Users</option>
+            <option value="ADMIN">Admins</option>
+          </select>
+          <select aria-label="Filter by email verification" value={filters.verified ?? ""} onChange={(e) => setFilter({ verified: e.target.value as UserFilters["verified"] })} className={selectClass}>
+            <option value="">Verified or not</option>
+            <option value="true">Verified</option>
+            <option value="false">Not verified</option>
+          </select>
+          <select aria-label="Sort users" value={filters.sort} onChange={(e) => setFilter({ sort: e.target.value as UserFilters["sort"] })} className={selectClass}>
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="name">Name</option>
+            <option value="email">Email</option>
+          </select>
+        </div>
       </div>
 
       {/* Users Table */}
@@ -89,14 +121,19 @@ export default function AdminUsersPage() {
                     </div>
                   </td>
                   <td className="px-6 py-5">
-                    <span className={cn(
-                      "text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-tight",
-                      user.plan === 'ENTERPRISE' ? "bg-purple-100 text-purple-700" : 
-                      user.plan === 'PRO' ? "bg-brand-100 text-brand-700" : 
-                      "bg-zinc-100 text-zinc-500"
-                    )}>
-                      {user.plan}
-                    </span>
+                    <select
+                      aria-label={`Plan for ${user.email}`}
+                      value={user.plan}
+                      onChange={(e) => updateUser(user.id, { plan: e.target.value as AdminUser["plan"] })}
+                      className={cn(
+                        "text-[10px] font-black px-2 py-1 rounded-lg uppercase tracking-tight border-none outline-none cursor-pointer",
+                        user.plan === 'ENTERPRISE' ? "bg-purple-100 text-purple-700" :
+                        user.plan === 'PRO' ? "bg-brand-100 text-brand-700" :
+                        "bg-zinc-100 text-zinc-500"
+                      )}
+                    >
+                      {PLANS.map((p) => <option key={p} value={p}>{p}</option>)}
+                    </select>
                     <p className="text-[10px] font-bold text-zinc-400 mt-1 uppercase tracking-widest">
                       Joined {new Date(user.createdAt).toLocaleDateString()}
                     </p>
@@ -110,27 +147,46 @@ export default function AdminUsersPage() {
                        )}
                        <span className="text-[10px] font-black text-zinc-700 uppercase tracking-widest italic">{user.role}</span>
                     </div>
+                    <p className={cn("mt-1 text-[10px] font-bold uppercase tracking-widest", user.verifiedAt ? "text-emerald-600" : "text-amber-600")}>
+                      {user.verifiedAt ? "Email verified" : "Not verified"}
+                    </p>
                   </td>
                   <td className="px-6 py-5">
                     <p className="text-sm font-black text-zinc-900">{user.docCount}</p>
                     <p className="text-[10px] font-bold text-zinc-400 uppercase">{user.chatCount} Sessions</p>
                   </td>
                   <td className="px-6 py-5 text-right">
-                    <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button 
-                        onClick={() => updateUser(user.id, { plan: user.plan === 'PRO' ? 'FREE' : 'PRO' })}
-                        className="p-2 text-zinc-400 hover:text-brand-600 hover:bg-brand-50 rounded-xl transition-all"
-                        title="Toggle Pro Plan"
-                      >
-                        <Zap size={18} />
-                      </button>
-                      <button 
-                        onClick={() => deleteUser(user.id)}
-                        className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
-                        title="Delete User"
-                      >
-                        <Trash2 size={18} />
-                      </button>
+                    <div className="flex justify-end gap-2">
+                      {!user.verifiedAt && (
+                        <button
+                          onClick={() => updateUser(user.id, { verified: true })}
+                          className="p-2 text-zinc-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all"
+                          title="Mark email as verified"
+                          aria-label={`Mark ${user.email} as verified`}
+                        >
+                          <BadgeCheck size={18} />
+                        </button>
+                      )}
+                      {user.id !== me?.id && (
+                        <button
+                          onClick={() => updateUser(user.id, { role: user.role === 'ADMIN' ? 'USER' : 'ADMIN' })}
+                          className="p-2 text-zinc-400 hover:text-brand-600 hover:bg-brand-50 rounded-xl transition-all"
+                          title={user.role === 'ADMIN' ? "Remove admin role" : "Make admin"}
+                          aria-label={user.role === 'ADMIN' ? `Remove admin role from ${user.email}` : `Make ${user.email} an admin`}
+                        >
+                          {user.role === 'ADMIN' ? <ShieldOff size={18} /> : <Shield size={18} />}
+                        </button>
+                      )}
+                      {user.id !== me?.id && (
+                        <button
+                          onClick={() => setConfirmDelete(user)}
+                          className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
+                          title="Delete user"
+                          aria-label={`Delete ${user.email}`}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -162,6 +218,19 @@ export default function AdminUsersPage() {
           </div>
         )}
       </div>
+      <Modal
+        isOpen={!!confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        title="Delete user?"
+        description={confirmDelete ? `${confirmDelete.email} and all of their documents, chats and files will be permanently deleted.` : undefined}
+        variant="danger"
+        footer={
+          <div className="flex w-full justify-end gap-2">
+            <Button variant="outline" onClick={() => setConfirmDelete(null)}>Cancel</Button>
+            <Button variant="danger" onClick={async () => { if (confirmDelete) await deleteUser(confirmDelete.id); setConfirmDelete(null); }}>Delete permanently</Button>
+          </div>
+        }
+      />
     </div>
   );
 }

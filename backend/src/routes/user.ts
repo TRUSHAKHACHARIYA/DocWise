@@ -5,9 +5,9 @@ import bcrypt from 'bcrypt';
 import { prisma } from '../utils/prisma';
 import { requireAuth } from '../middleware/auth';
 import { deleteFile, getAvatarUrl, uploadAvatar } from '../services/fileStorage';
+import { purgeUserFiles } from '../services/userCleanup';
 import multipart from '@fastify/multipart';
 import { validateUploadSignature } from '../utils/uploadSecurity';
-import { deleteVectorsByDocumentId } from '../services/vectorStore';
 import { getEffectiveLimits, getUserStorageUsedBytes, isInTrial } from '../services/usage';
 
 const AVATAR_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -207,22 +207,7 @@ export async function userRoutes(app: FastifyInstance) {
       return reply.code(401).send({ error: 'Invalid password' });
     }
 
-    const documents = await prisma.document.findMany({
-      where: { userId },
-      select: { id: true, s3Key: true },
-    });
-
-    await Promise.all(
-      documents.map(async (doc) => {
-        try {
-          await deleteFile(doc.s3Key);
-          await deleteVectorsByDocumentId(userId, doc.id);
-        } catch (error) {
-          req.log.warn({ error, documentId: doc.id }, 'Failed to clean up document during account deletion');
-        }
-      })
-    );
-    if (user.avatarKey) await deleteFile(user.avatarKey).catch(() => {});
+    await purgeUserFiles(userId);
 
     await prisma.auditLog.create({
       data: {

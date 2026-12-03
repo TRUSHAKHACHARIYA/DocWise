@@ -71,6 +71,14 @@ function noticeUnverified() {
   toast.warning("Verify your email first", "Open the link we emailed you to use documents and chat. You can resend it from the banner at the top.");
 }
 
+let lastMaintenanceNotice = 0;
+function noticeMaintenance(message?: string) {
+  const now = Date.now();
+  if (now - lastMaintenanceNotice < 30_000) return;
+  lastMaintenanceNotice = now;
+  toast.warning("Down for maintenance", message || "Please try again shortly.");
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -78,6 +86,11 @@ api.interceptors.response.use(
 
     if (isEmailUnverified(error)) {
       noticeUnverified();
+      return Promise.reject(error);
+    }
+
+    if (error.response?.status === 503 && error.response?.data?.code === "MAINTENANCE") {
+      noticeMaintenance(error.response.data.error);
       return Promise.reject(error);
     }
 

@@ -2,6 +2,10 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../utils/prisma';
 import { requireAdmin } from '../middleware/auth';
+import { Prisma } from '@prisma/client';
+import { logAudit } from '../services/audit';
+import { purgeUserFiles } from '../services/userCleanup';
+import { getSettings, updateSettings } from '../services/systemSettings';
 
 export async function adminRoutes(app: FastifyInstance) {
   app.addHook('preHandler', requireAdmin);
@@ -37,82 +41,120 @@ export async function adminRoutes(app: FastifyInstance) {
     });
   });
 
-  // List users with search and pagination
+  // List users with search, filters and pagination
   app.get('/users', async (req, reply) => {
     const query = z.object({
-      search: z.string().optional(),
-      page: z.string().transform(Number).optional().default(1),
-      limit: z.string().transform(Number).optional().default(20),
+      search: z.string().trim().optional(),
+      role: z.enum(['USER', 'ADMIN']).optional(),
+      plan: z.enum(['FREE', 'STARTER', 'PRO', 'ENTERPRISE']).optional(),
+      verified: z.enum(['true', 'false']).optional(),
+      sort: z.enum(['newest', 'oldest', 'name', 'email']).optional().default('newest'),
+      page: z.coerce.number().int().min(1).optional().default(1),
+      limit: z.coerce.number().int().min(1).max(100).optional().default(20),
     }).parse(req.query);
 
-    const skip = (query.page - 1) * query.limit;
+    const where: Prisma.UserWhereInput = {
+      ...(query.search ? { OR: [
+        { email: { contains: query.search, mode: 'insensitive' } },
+        { name: { contains: query.search, mode: 'insensitive' } },
+      ] } : {}),
+      ...(query.role ? { role: query.role } : {}),
+      ...(query.plan ? { plan: query.plan } : {}),
+      ...(query.verified ? { verifiedAt: query.verified === 'true' ? { not: null } : null } : {}),
+    };
+    const orderBy: Prisma.UserOrderByWithRelationInput =
+      query.sort === 'oldest' ? { createdAt: 'asc' }
+      : query.sort === 'name' ? { name: 'asc' }
+      : query.sort === 'email' ? { email: 'asc' }
+      : { createdAt: 'desc' };
 
-    const users = await prisma.user.findMany({
-      where: query.search ? {
-        OR: [
-          { email: { contains: query.search, mode: 'insensitive' } },
-          { name: { contains: query.search, mode: 'insensitive' } },
-        ]
-      } : {},
-      include: {
-        _count: {
-          select: { documents: true, chatSessions: true }
-        }
-      },
-      skip,
-      take: query.limit,
-      orderBy: { createdAt: 'desc' }
-    });
-
-    const total = await prisma.user.count({
-        where: query.search ? {
-            OR: [
-              { email: { contains: query.search, mode: 'insensitive' } },
-              { name: { contains: query.search, mode: 'insensitive' } },
-            ]
-          } : {}
-    });
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        include: { _count: { select: { documents: true, chatSessions: true } } },
+        skip: (query.page - 1) * query.limit,
+        take: query.limit,
+        orderBy,
+      }),
+      prisma.user.count({ where }),
+    ]);
 
     return reply.send({
-      users: users.map(u => ({
-          id: u.id,
-          email: u.email,
-          name: u.name,
-          role: u.role,
-          plan: u.plan,
-          createdAt: u.createdAt,
-          docCount: u._count.documents,
-          chatCount: u._count.chatSessions
+      users: users.map((u) => ({
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        role: u.role,
+        plan: u.plan,
+        verifiedAt: u.verifiedAt,
+        createdAt: u.createdAt,
+        docCount: u._count.documents,
+        chatCount: u._count.chatSessions,
       })),
       total,
-      pages: Math.ceil(total / query.limit)
+      pages: Math.ceil(total / query.limit),
     });
   });
 
-  // Update user (e.g., change plan or role)
+  // Change a user's plan or role, or mark their email verified.
   app.patch('/users/:id', async (req, reply) => {
-    const { id } = z.object({ id: z.string() }).parse(req.params);
+    const adminId = req.user!.id;
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
     const body = z.object({
-        role: z.enum(['USER', 'ADMIN']).optional(),
-        plan: z.enum(['FREE', 'STARTER', 'PRO', 'ENTERPRISE']).optional(),
+      role: z.enum(['USER', 'ADMIN']).optional(),
+      plan: z.enum(['FREE', 'STARTER', 'PRO', 'ENTERPRISE']).optional(),
+      verified: z.literal(true).optional(),
     }).parse(req.body);
 
-    const user = await prisma.user.update({
-        where: { id },
-        data: body
-    });
+    const target = await prisma.user.findUnique({ where: { id }, select: { id: true, role: true, verifiedAt: true } });
+    if (!target) return reply.code(404).send({ error: 'User not found' });
 
+    if (body.role === 'USER' && target.role === 'ADMIN') {
+      if (id === adminId) return reply.code(400).send({ error: 'You cannot remove your own admin role.' });
+      if ((await prisma.user.count({ where: { role: 'ADMIN' } })) <= 1) {
+        return reply.code(400).send({ error: 'At least one admin must remain.' });
+      }
+    }
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: {
+        ...(body.role ? { role: body.role } : {}),
+        ...(body.plan ? { plan: body.plan } : {}),
+        ...(body.verified && !target.verifiedAt ? { verifiedAt: new Date(), verificationToken: null, verificationExpires: null } : {}),
+      },
+      select: { id: true, email: true, name: true, role: true, plan: true, verifiedAt: true, createdAt: true },
+    });
+    await logAudit(adminId, 'ADMIN_USER_UPDATED', 'User', id, body, req.ip, req.headers['user-agent']);
     return reply.send({ user });
   });
 
-  // Delete/Ban user
+  // Delete a user with their files and search-index entries.
   app.delete('/users/:id', async (req, reply) => {
-      const { id } = z.object({ id: z.string() }).parse(req.params);
-      
-      // We'll just delete for now, but in real app we might soft-delete/ban
-      await prisma.user.delete({ where: { id } });
-      
-      return reply.send({ message: 'User deleted successfully' });
+    const adminId = req.user!.id;
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    if (id === adminId) return reply.code(400).send({ error: 'Delete your own account from Settings instead.' });
+    const target = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+    if (!target) return reply.code(404).send({ error: 'User not found' });
+
+    await purgeUserFiles(id);
+    await prisma.user.delete({ where: { id } });
+    await logAudit(adminId, 'ADMIN_USER_DELETED', 'User', id, { email: target.email }, req.ip, req.headers['user-agent']);
+    return reply.send({ message: 'User deleted successfully' });
+  });
+
+  // System settings (sign-ups, maintenance mode).
+  app.get('/settings', async (_req, reply) => reply.send({ settings: await getSettings() }));
+
+  app.patch('/settings', async (req, reply) => {
+    const patch = z.object({
+      signupsEnabled: z.boolean().optional(),
+      maintenanceMode: z.boolean().optional(),
+      maintenanceMessage: z.string().trim().max(300).optional(),
+    }).parse(req.body);
+    const settings = await updateSettings(patch, req.user!.id);
+    await logAudit(req.user!.id, 'ADMIN_SETTINGS_UPDATED', 'SystemSetting', undefined, patch, req.ip, req.headers['user-agent']);
+    return reply.send({ settings });
   });
 
   // Analytics - Usage over time

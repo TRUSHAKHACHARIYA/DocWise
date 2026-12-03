@@ -5,6 +5,7 @@ import { hashPassword, comparePassword, generateTokens, verifyRefreshToken, issu
 import { v4 as uuidv4 } from 'uuid';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/email';
 import { getAvatarUrl } from '../services/fileStorage';
+import { getSettings } from '../services/systemSettings';
 import { logAudit } from '../services/audit';
 import { getTrialEndDate } from '../services/usage';
 
@@ -47,6 +48,9 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post('/register', async (req, reply) => {
     try {
+      if (!(await getSettings()).signupsEnabled) {
+        return reply.code(403).send({ error: 'Sign-ups are currently closed.', code: 'SIGNUPS_CLOSED' });
+      }
       const { email, password, name } = registerSchema.parse(req.body);
 
       const existingUser = await prisma.user.findUnique({ where: { email } });

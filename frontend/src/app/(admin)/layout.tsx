@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   LayoutDashboard,
   Terminal,
+  Settings,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ const adminNavItems = [
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "Ingestion Queue", href: "/admin/queue", icon: BarChart3 },
   { name: "Security Logs", href: "/admin/logs", icon: Terminal },
+  { name: "System Settings", href: "/admin/settings", icon: Settings },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
