@@ -208,6 +208,61 @@ export async function documentRoutes(app: FastifyInstance) {
     }
   });
 
+  // Full details for the document panel.
+  app.get('/:id', async (req, reply) => {
+    const userId = req.user!.id;
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const document = await prisma.document.findFirst({
+      where: { id, userId },
+      include: {
+        folder: { select: { id: true, name: true } },
+        _count: { select: { chatSessions: true } },
+      },
+    });
+    if (!document) {
+      return reply.code(404).send({ error: 'Document not found' });
+    }
+    return reply.send({ document });
+  });
+
+  // Run processing again for an uploaded file (e.g. after a failure caused
+  // by a since-fixed configuration problem). Web pages aren't stored, so
+  // they are re-added from their URL instead.
+  app.post('/:id/reprocess', async (req, reply) => {
+    const userId = req.user!.id;
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const document = await prisma.document.findFirst({ where: { id, userId } });
+    if (!document) {
+      return reply.code(404).send({ error: 'Document not found' });
+    }
+    if (!document.s3Key.startsWith('users/')) {
+      return reply.code(400).send({ error: 'Only uploaded files can be re-processed. Add the web page again instead.' });
+    }
+    if (document.status === 'PROCESSING') {
+      return reply.code(409).send({ error: 'This document is already being processed.' });
+    }
+
+    try {
+      await deleteVectorsByDocumentId(userId, document.id);
+      await prisma.chunk.deleteMany({ where: { documentId: document.id } });
+      const updated = await prisma.document.update({
+        where: { id: document.id },
+        data: { status: 'PROCESSING', progress: 0, detailedStatus: 'Queued for re-processing', errorReason: null, chunkCount: 0 },
+      });
+      await ingestionQueue.add('process-file', {
+        documentId: document.id,
+        userId,
+        s3Key: document.s3Key,
+        mimetype: document.mimeType,
+        filename: document.name,
+      });
+      return reply.send({ document: updated });
+    } catch (error) {
+      app.log.error(error);
+      return reply.code(500).send({ error: 'Could not start re-processing' });
+    }
+  });
+
   app.get('/:id/view', async (req, reply) => {
     const userId = req.user!.id;
     const { id } = req.params as { id: string };

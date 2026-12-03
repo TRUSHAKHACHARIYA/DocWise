@@ -22,9 +22,11 @@ interface DocumentCardProps {
   onDelete: (id: string) => void;
   isSelected?: boolean;
   onSelect?: (id: string) => void;
+  /** Opens the detail panel. */
+  onOpen?: (id: string) => void;
 }
 
-export default function DocumentCard({ document, onDelete, isSelected, onSelect }: DocumentCardProps) {
+export default function DocumentCard({ document, onDelete, isSelected, onSelect, onOpen }: DocumentCardProps) {
   const isReady = document.status === 'READY';
   const isProcessing = document.status === 'PROCESSING';
   const isFailed = document.status === 'FAILED';
@@ -66,7 +68,11 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect 
 
       <div className="flex-1 min-w-0">
         <h4 className="font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate mb-1">
-          {document.name}
+          {onOpen ? (
+            <button type="button" onClick={() => onOpen(document.id)} className="max-w-full truncate text-left hover:underline" title="Show details">
+              {document.name}
+            </button>
+          ) : document.name}
         </h4>
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{document.type}</span>

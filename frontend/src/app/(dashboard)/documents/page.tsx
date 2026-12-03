@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { Search, Plus, LayoutGrid, List, FileText, Trash2, FolderOpen, FolderInput } from "lucide-react";
 import UploadZone from "@/components/documents/UploadZone";
 import DocumentCard from "@/components/documents/DocumentCard";
+import DocumentDetailPanel from "@/components/documents/DocumentDetailPanel";
+import { docKind, type DocKind } from "@/types/document";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Skeleton from "@/components/ui/Skeleton";
@@ -14,6 +16,11 @@ import { useFolders } from "@/hooks/useFolders";
 import type { Folder } from "@/types/workspace";
 
 type FolderFilter = "all" | "unfiled" | string;
+type StatusFilter = "all" | "READY" | "PROCESSING" | "FAILED";
+type SortKey = "newest" | "oldest" | "name" | "largest";
+const KINDS: DocKind[] = ["PDF", "Word", "Text", "Image", "Web page", "Other"];
+
+const selectClass = "rounded-xl border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] px-3 py-2 text-sm font-bold text-[var(--ink-muted)] outline-none focus:ring-2 focus:ring-brand-500/20";
 
 export default function DocumentsPage() {
   const { documents, loadDocuments, deleteDocument, deleteBulk, moveDocumentsToFolder, isLoading } = useDocuments();
@@ -27,6 +34,10 @@ export default function DocumentsPage() {
   }, [headerQuery]);
   const [folderFilter, setFolderFilter] = useState<FolderFilter>("all");
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [kindFilter, setKindFilter] = useState<"all" | DocKind>("all");
+  const [sortKey, setSortKey] = useState<SortKey>("newest");
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -49,7 +60,15 @@ export default function DocumentsPage() {
     loadDocuments(true, reloadOptions);
   }, [folderFilter]);
 
-  const filteredDocs = documents.filter(doc => 
+  const filteredDocs = documents
+    .filter(doc => statusFilter === "all" || doc.status === statusFilter)
+    .filter(doc => kindFilter === "all" || docKind(doc) === kindFilter)
+    .sort((a, b) =>
+      sortKey === "name" ? a.name.localeCompare(b.name)
+      : sortKey === "largest" ? b.sizeBytes - a.sizeBytes
+      : sortKey === "oldest" ? a.createdAt.localeCompare(b.createdAt)
+      : b.createdAt.localeCompare(a.createdAt))
+    .filter(doc =>
     doc.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -222,7 +241,23 @@ export default function DocumentsPage() {
             />
           </div>
           
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)} className={selectClass}>
+              <option value="all">All statuses</option>
+              <option value="READY">Ready</option>
+              <option value="PROCESSING">Processing</option>
+              <option value="FAILED">Failed</option>
+            </select>
+            <select aria-label="Filter by type" value={kindFilter} onChange={(e) => setKindFilter(e.target.value as "all" | DocKind)} className={selectClass}>
+              <option value="all">All types</option>
+              {KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+            <select aria-label="Sort documents" value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)} className={selectClass}>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Name A–Z</option>
+              <option value="largest">Largest first</option>
+            </select>
             <div className="flex rounded-xl border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] p-1">
               <button 
                 onClick={() => setViewMode('grid')}
@@ -269,6 +304,7 @@ export default function DocumentsPage() {
               onDelete={handleDeleteClick}
               isSelected={selectedIds.includes(doc.id)}
               onSelect={toggleSelection}
+              onOpen={setDetailId}
             />
           ))}
         </div>
@@ -278,7 +314,7 @@ export default function DocumentsPage() {
             <FileText size={40} />
           </div>
           <h3 className="text-xl font-black text-slate-900 mb-2 uppercase tracking-tight">
-            {searchQuery ? "No matching files" : "Build your knowledge"}
+            {searchQuery || statusFilter !== "all" || kindFilter !== "all" ? "No matching files" : "Build your knowledge"}
           </h3>
           <p className="text-slate-500 font-medium max-w-xs mb-8 uppercase text-[10px] tracking-widest leading-relaxed">
             {searchQuery 
@@ -293,6 +329,13 @@ export default function DocumentsPage() {
           )}
         </div>
       )}
+
+      <DocumentDetailPanel
+        document={documents.find((d) => d.id === detailId) ?? null}
+        onClose={() => setDetailId(null)}
+        onDelete={handleDeleteClick}
+        onReprocessed={() => loadDocuments(false, reloadOptions)}
+      />
 
       <Modal
         isOpen={moveModalOpen}
