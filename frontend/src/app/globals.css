@@ -39,9 +39,10 @@
   --slate: #5b6478;
   --slate-faint: #8e96a8;
   --rule: #dce0e8;
-  --cite: #2e46c9;
-  --cite-light: #e6eafb;
-  --cite-dark: #2438a6;
+  --cite: #0b7a61; /* text-safe shade of the logo green */
+  --logo-green: #0e8d71;
+  --cite-light: #e3f4ee;
+  --cite-dark: #096a54;
   --highlight: #eef36a;
   --highlight-soft: #f7f9c2;
   --verified: #2f7a5b;
@@ -61,15 +62,15 @@
 }
 
 @theme {
-  --color-brand-50: #f2f4fd;
-  --color-brand-100: #e6eafb;
-  --color-brand-200: #c7d0f6;
-  --color-brand-300: #9eadee;
-  --color-brand-400: #6e83e2;
-  --color-brand-500: #2e46c9;
-  --color-brand-600: #2438a6;
-  --color-brand-700: #1d2d85;
-  --color-brand-800: #18245f;
+  --color-brand-50: #effaf6;
+  --color-brand-100: #e3f4ee;
+  --color-brand-200: #bfe6d8;
+  --color-brand-300: #8fd2bb;
+  --color-brand-400: #4fb497;
+  --color-brand-500: #0b7a61;
+  --color-brand-600: #096a54;
+  --color-brand-700: #085e4b;
+  --color-brand-800: #064a3b;
   --color-brand-900: #16203a;
 
   --color-surface: #ffffff;
@@ -305,7 +306,7 @@
 
   .input-base:focus {
     border-color: var(--cite);
-    box-shadow: 0 0 0 3px rgba(46, 70, 201, 0.12);
+    box-shadow: 0 0 0 3px rgba(11,122,97, 0.12);
   }
 
   .input-base:disabled {
