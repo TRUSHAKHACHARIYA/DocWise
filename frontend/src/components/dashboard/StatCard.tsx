@@ -37,11 +37,11 @@ export default function StatCard({
     <div className={cn("card-hover p-6 flex flex-col gap-4", className)}>
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1">{title}</p>
-          <p className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{value}</p>
+          <p className="text-sm font-medium text-[var(--slate)] dark:text-[var(--slate-faint)] mb-1">{title}</p>
+          <p className="text-3xl font-extrabold text-[var(--ink)] dark:text-white tracking-tight">{value}</p>
         </div>
         <div className={cn(
-          "w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-lg",
+          "w-12 h-12 rounded-lg flex items-center justify-center text-white shadow-lg",
           iconBackgrounds[color]
         )}>
           {icon}
@@ -58,7 +58,7 @@ export default function StatCard({
               {trend.isUp ? "+" : "-"}{trend.value}
             </span>
           )}
-          {description && <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">{description}</p>}
+          {description && <p className="text-xs text-[var(--slate)] dark:text-[var(--slate-faint)] font-medium">{description}</p>}
         </div>
       )}
     </div>

@@ -55,11 +55,11 @@ export default function DashboardPage() {
           {isLoading ? (
             <Skeleton variant="text" className="w-48 h-10 mb-2" />
           ) : (
-            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-3xl font-extrabold text-[var(--ink)] tracking-tight">
               Hi, {user?.name || "there"}! 👋
             </h2>
           )}
-          <p className="text-slate-500 font-medium mt-1">
+          <p className="text-[var(--slate)] font-medium mt-1">
             Here's what's happening with your documents today.
           </p>
         </div>
@@ -115,7 +115,7 @@ export default function DashboardPage() {
         {/* Recent Chats */}
         <div className="lg:col-span-2 space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-xl font-bold text-[var(--ink)] flex items-center gap-2">
               <TrendingUp size={20} className="text-brand-500" />
               Recent Conversations
             </h3>
@@ -132,17 +132,17 @@ export default function DashboardPage() {
                 <Link 
                   key={chat.id} 
                   href="/chat"
-                  className="group p-4 bg-white border border-slate-200 rounded-2xl flex items-center justify-between hover:border-brand-300 hover:shadow-md transition-all duration-300"
+                  className="group p-4 bg-white border border-slate-200 rounded-lg flex items-center justify-between hover:border-brand-300 hover:shadow-md transition-all duration-300"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-brand-50 flex items-center justify-center text-slate-500 group-hover:text-brand-600 transition-colors">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-brand-50 flex items-center justify-center text-[var(--slate)] group-hover:text-brand-600 transition-colors">
                       <MessageSquare size={20} />
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate max-w-[200px]">
+                      <h4 className="font-bold text-[var(--ink)] group-hover:text-brand-600 transition-colors truncate max-w-[200px]">
                         {chat.title}
                       </h4>
-                      <p className="text-xs text-slate-500 font-medium">
+                      <p className="text-xs text-[var(--slate)] font-medium">
                         {new Date(chat.updatedAt).toLocaleDateString()}
                       </p>
                     </div>
@@ -152,7 +152,7 @@ export default function DashboardPage() {
               ))
             )}
             {!chatLoading && recentChats.length === 0 && (
-              <div className="p-8 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 font-bold text-sm">
+              <div className="p-8 text-center bg-slate-50 rounded-lg border-2 border-dashed border-slate-200 text-[var(--slate-faint)] font-bold text-sm">
                 No conversations yet. Start chatting now!
               </div>
             )}
@@ -162,7 +162,7 @@ export default function DashboardPage() {
         {/* Quick Document Status / Uploads */}
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-xl font-bold text-[var(--ink)] flex items-center gap-2">
               <FileCheck2 size={20} className="text-emerald-500" />
               Recent Documents
             </h3>
@@ -171,7 +171,7 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden divide-y divide-slate-100 flex flex-col">
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 flex flex-col">
             {docsLoading ? (
               [1, 2, 3].map(i => <Skeleton key={i} className="h-14 mx-4 my-2" />)
             ) : (
@@ -182,14 +182,14 @@ export default function DashboardPage() {
                       <FileText size={16} />
                     </div>
                     <div className="min-w-0">
-                      <h5 className="text-sm font-bold text-slate-900 truncate">
+                      <h5 className="text-sm font-bold text-[var(--ink)] truncate">
                         {doc.name}
                       </h5>
-                      <p className="text-[10px] text-slate-500 font-bold">{doc.size}</p>
+                      <p className="text-[10px] text-[var(--slate)] font-bold">{doc.size}</p>
                     </div>
                   </div>
                   <span className={cn(
-                    "text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest leading-none shrink-0",
+                    "text-[10px] font-semibold px-2 py-0.5 rounded-full   leading-none shrink-0",
                     doc.status === 'READY' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
                   )}>
                     {doc.status.toLowerCase()}
@@ -198,27 +198,27 @@ export default function DashboardPage() {
               ))
             )}
             {!docsLoading && recentDocs.length === 0 && (
-              <div className="p-8 text-center text-slate-400 font-bold text-xs">
+              <div className="p-8 text-center text-[var(--slate-faint)] font-bold text-xs">
                 No documents uploaded.
               </div>
             )}
             <Link 
               href="/documents" 
-              className="p-4 bg-slate-50/50 hover:bg-slate-100 text-center text-sm font-bold text-slate-600 transition-colors"
+              className="p-4 bg-slate-50/50 hover:bg-slate-100 text-center text-sm font-bold text-[var(--slate)] transition-colors"
             >
               Upload more documents
             </Link>
           </div>
 
           {/* Upgrade Prompt */}
-          <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 text-white relative overflow-hidden group">
+          <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl p-6 text-white relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <Zap size={80} className="fill-white" />
             </div>
             <h4 className="text-lg font-bold mb-2 relative z-10">Running low on credits?</h4>
-            <p className="text-slate-400 text-sm mb-4 relative z-10">Get unlimited questions and multi-document chat with Pro.</p>
+            <p className="text-[var(--slate-faint)] text-sm mb-4 relative z-10">Get unlimited questions and multi-document chat with Pro.</p>
             <Link href="/billing">
-              <Button className="w-full bg-white text-slate-900 hover:bg-slate-100 font-bold border-none relative z-10">
+              <Button className="w-full bg-white text-[var(--ink)] hover:bg-slate-100 font-bold border-none relative z-10">
                 Upgrade Now
               </Button>
             </Link>

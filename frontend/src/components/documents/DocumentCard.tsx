@@ -36,7 +36,7 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
 
   return (
     <div className={cn(
-      "group bg-white border rounded-3xl p-5 hover:border-brand-300 hover:shadow-xl hover:shadow-brand-500/5 transition-all duration-300 flex flex-col gap-5 relative",
+      "group bg-white border rounded-xl p-5 hover:border-brand-300 hover:shadow-xl hover:shadow-brand-500/5 transition-all duration-300 flex flex-col gap-5 relative",
       isSelected ? "border-brand-500 shadow-lg shadow-brand-500/5 bg-brand-50/10" : "border-slate-200"
     )}>
       {/* Selection Checkbox */}
@@ -53,7 +53,7 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
       )}
       <div className="flex items-start justify-between">
         <div className={cn(
-          "w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-lg shrink-0",
+          "w-12 h-12 rounded-lg flex items-center justify-center text-white shadow-lg shrink-0",
           isReady ? "bg-brand-500" : isProcessing ? "bg-amber-500 animate-pulse" : "bg-red-500"
         )}>
           <FileText size={24} />
@@ -62,7 +62,7 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
         <div className="flex items-center gap-1">
           {document.isOwner !== false && <button 
             onClick={() => onDelete(document.id)}
-            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+            className="p-2 text-[var(--slate-faint)] hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
           >
             <Trash2 size={18} />
           </button>}
@@ -70,7 +70,7 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
       </div>
 
       <div className="flex-1 min-w-0">
-        <h4 className="font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate mb-1">
+        <h4 className="font-bold text-[var(--ink)] group-hover:text-brand-600 transition-colors truncate mb-1">
           {onOpen ? (
             <button type="button" onClick={() => onOpen(document.id)} className="max-w-full truncate text-left hover:underline" title="Show details">
               {document.name}
@@ -78,9 +78,9 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
           ) : document.name}
         </h4>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{document.type}</span>
+          <span className="text-xs font-bold text-[var(--slate-faint)]">{document.type}</span>
           <span className="w-1 h-1 rounded-full bg-slate-300" />
-          <span className="text-xs font-bold text-slate-400">{document.size}</span>
+          <span className="text-xs font-bold text-[var(--slate-faint)]">{document.size}</span>
         </div>
         {document.isOwner === false && (
           <p className="mt-1 truncate text-[11px] font-semibold text-brand-600" title={document.workspaceName ? `In ${document.workspaceName}` : undefined}>
@@ -88,7 +88,7 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
           </p>
         )}
         {isFailed && document.errorReason && (
-          <p className="mt-2 text-[10px] font-bold text-red-500 uppercase tracking-tight line-clamp-1 bg-red-50 px-2 py-1 rounded-lg border border-red-100">
+          <p className="mt-2 text-[10px] font-bold text-red-500 tracking-tight line-clamp-1 bg-red-50 px-2 py-1 rounded-lg border border-red-100">
             {document.errorReason}
             {document.retryCount && document.retryCount > 0 ? ` (${document.retryCount} retries)` : ""}
           </p>
@@ -96,16 +96,16 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
         {isProcessing && (
           <div className="mt-4 space-y-2">
             <div className="flex items-center justify-between">
-               <span className="text-[10px] font-black text-brand-600 uppercase tracking-widest animate-pulse">
+               <span className="text-[10px] font-semibold text-brand-600 animate-pulse">
                  {document.detailedStatus || "Processing..."}
                </span>
-               <span className="text-[10px] font-black text-slate-400">
+               <span className="text-[10px] font-semibold text-[var(--slate-faint)]">
                  {document.progress || 0}%
                </span>
             </div>
             <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                <div 
-                 className="h-full bg-brand-500 transition-all duration-500 rounded-full shadow-[0_0_8px_rgba(194,91,58,0.4)]"
+                 className="h-full bg-brand-500 transition-all duration-500 rounded-full shadow-[0_0_8px_rgba(46,70,201,0.4)]"
                  style={{ width: `${document.progress || 5}%` }}
                />
             </div>
@@ -119,7 +119,7 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
         }>
           {document.status}
         </Badge>
-        <span className="text-[10px] font-bold text-slate-400 uppercase">{document.uploadedAt}</span>
+        <span className="text-[10px] font-bold text-[var(--slate-faint)]">{document.uploadedAt}</span>
       </div>
     </div>
   );

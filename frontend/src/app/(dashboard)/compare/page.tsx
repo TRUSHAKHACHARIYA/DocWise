@@ -104,8 +104,8 @@ export default function ComparePage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <div className="rounded-[2rem] border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-6">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[var(--ink)]">
+        <div className="rounded-xl border border-[rgba(22,32,58,0.10)] bg-[var(--warm-white)] p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
             <FileText size={16} /> Select 2 documents
           </h2>
           <div className="space-y-2">
@@ -118,17 +118,17 @@ export default function ComparePage() {
                   "flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition-colors",
                   selectedIds.includes(doc.id)
                     ? "border-[var(--rust)] bg-[var(--rust-light)]"
-                    : "border-[rgba(26,24,20,0.08)] hover:bg-[var(--cream)]"
+                    : "border-[rgba(22,32,58,0.08)] hover:bg-[var(--cream)]"
                 )}
               >
                 <span className="truncate font-semibold">{doc.name}</span>
                 {selectedIds.includes(doc.id) && (
-                  <span className="text-[10px] font-black uppercase text-brand-600">Selected</span>
+                  <span className="text-[10px] font-semibold text-brand-600">Selected</span>
                 )}
               </button>
             ))}
             {readyDocs.length < 2 && (
-              <p className="py-8 text-center text-xs font-bold uppercase tracking-widest text-[var(--ink-faint)]">
+              <p className="py-8 text-center text-xs font-bold text-[var(--ink-faint)]">
                 Upload at least two ready documents
               </p>
             )}
@@ -138,7 +138,7 @@ export default function ComparePage() {
             value={focus}
             onChange={(e) => setFocus(e.target.value)}
             placeholder="Optional focus (e.g. termination clauses)"
-            className="mt-6 w-full rounded-xl border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] px-4 py-3 text-sm outline-none focus:border-brand-400"
+            className="mt-6 w-full rounded-xl border border-[rgba(22,32,58,0.10)] bg-[var(--cream)] px-4 py-3 text-sm outline-none focus:border-brand-400"
           />
 
           <Button onClick={runCompare} disabled={isComparing} className="mt-4 gap-2">
@@ -149,24 +149,24 @@ export default function ComparePage() {
 
         <div>
           {result ? (
-            <div className="rounded-[2rem] border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-6">
+            <div className="rounded-xl border border-[rgba(22,32,58,0.10)] bg-[var(--warm-white)] p-6">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-sm font-black uppercase tracking-widest text-[var(--ink)]">Comparison summary</h2>
+                <h2 className="text-sm font-semibold text-[var(--ink)]">Comparison summary</h2>
                 <ExportMenu onExport={handleExport} disabled={!isExportEligible} badge={!isExportEligible ? "PRO" : undefined} />
               </div>
               <p className="mt-4 text-sm leading-7 text-[var(--ink-muted)]">{result.summary}</p>
               <div className="mt-6 space-y-4">
                 {result.differences.map((diff) => (
-                  <div key={diff.topic} className="rounded-2xl border border-[rgba(26,24,20,0.08)] bg-[var(--cream)] p-4">
+                  <div key={diff.topic} className="rounded-lg border border-[rgba(22,32,58,0.08)] bg-[var(--cream)] p-4">
                     <h3 className="font-bold text-[var(--ink)]">{diff.topic}</h3>
                     <p className="mt-2 text-sm text-[var(--ink-muted)]">{diff.analysis}</p>
                     <div className="mt-3 grid gap-2 md:grid-cols-2">
                       <div className="rounded-xl bg-white p-3 text-xs">
-                        <p className="font-black uppercase text-brand-600">{diff.docAName}</p>
+                        <p className="font-semibold text-brand-600">{diff.docAName}</p>
                         <p className="mt-1 italic text-[var(--ink-muted)]">&ldquo;{diff.docAExcerpt}&rdquo;</p>
                       </div>
                       <div className="rounded-xl bg-white p-3 text-xs">
-                        <p className="font-black uppercase text-brand-600">{diff.docBName}</p>
+                        <p className="font-semibold text-brand-600">{diff.docBName}</p>
                         <p className="mt-1 italic text-[var(--ink-muted)]">&ldquo;{diff.docBExcerpt}&rdquo;</p>
                       </div>
                     </div>
@@ -175,7 +175,7 @@ export default function ComparePage() {
               </div>
             </div>
           ) : (
-            <div className="flex min-h-[320px] flex-col items-center justify-center rounded-[2rem] border border-dashed border-[rgba(26,24,20,0.12)] bg-[var(--cream)] p-10 text-center">
+            <div className="flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed border-[rgba(22,32,58,0.12)] bg-[var(--cream)] p-10 text-center">
               <GitCompare className="mb-4 h-10 w-10 text-[var(--ink-faint)]" />
               <p className="text-sm font-bold text-[var(--ink-muted)]">Results will appear here</p>
             </div>

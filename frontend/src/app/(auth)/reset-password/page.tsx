@@ -49,12 +49,12 @@ function ResetPasswordForm() {
         <div className="mb-8 flex flex-col items-center">
           <div className="relative mb-6">
             <div className="absolute inset-0 bg-emerald-200 rounded-full blur-xl opacity-20 animate-pulse" />
-            <div className="relative w-20 h-20 bg-emerald-50 rounded-[2rem] flex items-center justify-center text-emerald-600 shadow-xl shadow-emerald-100 ring-4 ring-white">
+            <div className="relative w-20 h-20 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 shadow-xl shadow-emerald-100 ring-4 ring-white">
               <CheckCircle2 size={32} />
             </div>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight">Access Restored</h1>
-          <p className="text-slate-500 text-sm font-medium leading-relaxed max-w-[280px]">
+          <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Password updated</h1>
+          <p className="text-[var(--slate)] text-sm font-medium leading-relaxed max-w-[280px]">
             Your password has been successfully updated. Secure access is now available.
           </p>
         </div>
@@ -68,8 +68,8 @@ function ResetPasswordForm() {
   return (
     <div className="w-full animate-in fade-in duration-500">
       <div className="mb-10 text-center">
-        <h1 className="text-3xl font-black text-slate-900 mb-2 uppercase tracking-tight italic">New Security</h1>
-        <p className="text-slate-500 text-sm font-medium max-w-[280px] mx-auto">Create a strong password to protect your workspace intelligence.</p>
+        <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Choose a new password</h1>
+        <p className="text-[var(--slate)] text-sm font-medium max-w-[280px] mx-auto">Create a strong password to protect your workspace intelligence.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -101,7 +101,7 @@ function ResetPasswordForm() {
       <div className="mt-10 text-center">
         <Link 
           href="/login" 
-          className="inline-flex items-center text-xs font-black uppercase tracking-widest text-brand-600 hover:text-brand-700 transition-colors"
+          className="inline-flex items-center text-xs font-semibold text-brand-600 hover:text-brand-700 transition-colors"
         >
           <ArrowLeft size={14} className="mr-2" />
           Cancel

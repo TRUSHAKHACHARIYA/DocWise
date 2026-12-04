@@ -23,20 +23,19 @@ export default function DashboardHeader({ onMenuClick }: { onMenuClick?: () => v
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[rgba(26,24,20,0.10)] bg-[rgba(255,253,249,0.85)] px-6 backdrop-blur-xl lg:px-8">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--rule)] bg-[rgba(255,255,255,0.9)] px-6 backdrop-blur-md lg:px-8">
       <div className="flex items-center gap-4">
         <button
           onClick={onMenuClick}
           aria-label="Open navigation"
-          className="rounded-xl p-2 text-[var(--ink-muted)] transition-colors hover:bg-[rgba(26,24,20,0.05)] lg:hidden"
+          className="rounded-md p-2 text-[var(--ink-muted)] transition-colors hover:bg-[rgba(22,32,58,0.05)] lg:hidden"
         >
           <Menu size={18} />
         </button>
         <div>
-          <h1 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">
+          <h1 className="font-display text-xl font-medium tracking-tight text-[var(--ink)]">
             {getPageTitle()}
           </h1>
-          <p className="text-xs text-[var(--ink-faint)]">DocWise workspace</p>
         </div>
       </div>
 
@@ -44,7 +43,7 @@ export default function DashboardHeader({ onMenuClick }: { onMenuClick?: () => v
         <form
           onSubmit={handleSearch}
           role="search"
-          className="hidden items-center gap-2 rounded-full border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] px-3 py-2 text-[13px] text-[var(--ink-faint)] md:flex"
+          className="hidden items-center gap-2 rounded-md border border-[var(--rule)] bg-[var(--paper)] px-3 py-1.5 focus-within:border-[var(--cite)] text-[13px] text-[var(--ink-faint)] md:flex"
         >
           <Search size={15} />
           <input

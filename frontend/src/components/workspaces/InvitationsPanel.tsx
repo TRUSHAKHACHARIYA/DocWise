@@ -35,8 +35,8 @@ export default function InvitationsPanel({ onAccepted }: { onAccepted: () => voi
 
   if (invites.length === 0) return null;
   return (
-    <section className="space-y-3 rounded-[2rem] border border-brand-200 bg-brand-50/40 p-6">
-      <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[var(--ink)]"><Mail size={16} /> Invitations</h2>
+    <section className="space-y-3 rounded-xl border border-brand-200 bg-brand-50/40 p-6">
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]"><Mail size={16} /> Invitations</h2>
       {invites.map((i) => (
         <div key={i.id} className="flex flex-col gap-3 rounded-xl bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-[var(--ink)]">

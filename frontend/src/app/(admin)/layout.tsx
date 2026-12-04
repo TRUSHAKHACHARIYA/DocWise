@@ -68,7 +68,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </nav>
 
           <div className="p-4 mt-auto">
-            <div className="bg-zinc-900 rounded-2xl p-5 text-white relative overflow-hidden group">
+            <div className="bg-zinc-900 rounded-lg p-5 text-white relative overflow-hidden group">
               <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-white/5 rounded-full" />
               <h4 className="text-xs font-black uppercase tracking-widest text-zinc-400 mb-2">Logged in as</h4>
               <p className="text-sm font-bold truncate">{user?.name || "Admin"}</p>

@@ -124,10 +124,10 @@ export default function PDFViewer({
             <Search size={16} />
           </div>
           <div className="min-w-0">
-            <h3 className={cn("truncate font-black leading-none text-slate-900", isEmbedded ? "text-sm" : "text-lg")}>
+            <h3 className={cn("truncate font-semibold leading-none text-[var(--ink)]", isEmbedded ? "text-sm" : "text-lg")}>
               {documentName}
             </h3>
-            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            <p className="mt-0.5 text-[10px] font-bold text-[var(--slate-faint)]">
               {initialSearch ? "Citation highlight" : "Document viewer"}
             </p>
           </div>
@@ -135,7 +135,7 @@ export default function PDFViewer({
 
         <div className="flex items-center gap-2">
           {initialPage && (
-            <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-black text-slate-600 md:flex">
+            <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-[var(--slate)] md:flex">
               Page {initialPage}
             </div>
           )}
@@ -143,7 +143,7 @@ export default function PDFViewer({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition-all hover:bg-slate-200 hover:text-slate-900"
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[var(--slate)] transition-all hover:bg-slate-200 hover:text-[var(--ink)]"
             >
               <X size={18} />
             </button>
@@ -155,7 +155,7 @@ export default function PDFViewer({
         {isLoading ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
             <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+            <p className="text-[10px] font-semibold text-[var(--slate-faint)]">
               Preparing document
             </p>
           </div>
@@ -200,7 +200,7 @@ export default function PDFViewer({
 
   return (
     <div className="fixed inset-0 z-[60] flex animate-in items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm duration-300 md:p-8">
-      <div className="flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-[2.5rem] border border-slate-200 bg-white shadow-2xl shadow-slate-900/20">
+      <div className="flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/20">
         {viewerContent}
       </div>
     </div>

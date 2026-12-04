@@ -33,25 +33,25 @@ export default function ForgotPasswordPage() {
         <div className="mb-8 flex flex-col items-center">
           <div className="relative mb-6">
             <div className="absolute inset-0 bg-brand-200 rounded-full blur-xl opacity-20 animate-pulse" />
-            <div className="relative w-20 h-20 bg-brand-50 rounded-[2rem] flex items-center justify-center text-brand-600 shadow-xl shadow-brand-100 ring-4 ring-white">
+            <div className="relative w-20 h-20 bg-brand-50 rounded-xl flex items-center justify-center text-brand-600 shadow-xl shadow-brand-100 ring-4 ring-white">
               <Mail className="h-10 w-10" />
             </div>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight">Check Inbox</h1>
-          <p className="text-slate-500 text-sm font-medium leading-relaxed max-w-[280px]">
-            We've sent a password reset link to <span className="font-bold text-slate-900">{email}</span>.
+          <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Check your inbox</h1>
+          <p className="text-[var(--slate)] text-sm font-medium leading-relaxed max-w-[280px]">
+            We've sent a password reset link to <span className="font-bold text-[var(--ink)]">{email}</span>.
           </p>
         </div>
         <div className="space-y-6">
           <Link 
             href="/login" 
-            className="inline-flex items-center text-xs font-black uppercase tracking-widest text-brand-600 hover:text-brand-700 transition-colors"
+            className="inline-flex items-center text-xs font-semibold text-brand-600 hover:text-brand-700 transition-colors"
           >
             <ArrowLeft size={14} className="mr-2" />
             Back to login
           </Link>
           <div className="pt-6 border-t border-slate-100">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+            <p className="text-[10px] font-bold text-[var(--slate-faint)]">
               Didn't get the email? Check your spam folder.
             </p>
           </div>
@@ -63,8 +63,8 @@ export default function ForgotPasswordPage() {
   return (
     <div className="w-full animate-in fade-in duration-500">
       <div className="mb-10 text-center">
-        <h1 className="text-3xl font-black text-slate-900 mb-2 uppercase tracking-tight italic">Forgot Password?</h1>
-        <p className="text-slate-500 text-sm font-medium max-w-[280px] mx-auto">Enter your email and we'll send you instructions to reset your password.</p>
+        <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Reset your password</h1>
+        <p className="text-[var(--slate)] text-sm font-medium max-w-[280px] mx-auto">Enter your email and we'll send you instructions to reset your password.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -83,7 +83,7 @@ export default function ForgotPasswordPage() {
         </Button>
       </form>
 
-      <p className="mt-10 text-center text-xs font-bold text-slate-400 uppercase tracking-widest leading-loose">
+      <p className="mt-10 text-center text-xs font-bold text-[var(--slate-faint)] leading-loose">
         Remember your password?{" "}
         <Link href="/login" className="text-brand-600 hover:text-brand-700 decoration-2 underline-offset-4 hover:underline transition-all">
           Sign in

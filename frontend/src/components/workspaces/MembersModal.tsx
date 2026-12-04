@@ -101,15 +101,15 @@ export default function MembersModal({ workspace, currentUserId, onClose, onChan
         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
           {owner && (
             <li className="flex items-center justify-between px-4 py-3 text-sm">
-              <span><span className="font-semibold">{owner.name}</span> <span className="text-slate-400">{owner.email}</span></span>
-              <span className="text-xs font-bold uppercase tracking-widest text-slate-500">Owner</span>
+              <span><span className="font-semibold">{owner.name}</span> <span className="text-[var(--slate-faint)]">{owner.email}</span></span>
+              <span className="text-xs font-bold text-[var(--slate)]">Owner</span>
             </li>
           )}
           {members.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
               <span className="min-w-0 truncate">
                 <span className="font-semibold">{m.user?.name ?? m.email}</span>{" "}
-                {m.user && <span className="text-slate-400">{m.email}</span>}
+                {m.user && <span className="text-[var(--slate-faint)]">{m.email}</span>}
                 {m.status === "PENDING" && <span className="ml-2 rounded bg-amber-50 px-1.5 text-[11px] font-bold text-amber-700">Invited</span>}
               </span>
               <span className="flex shrink-0 items-center gap-2">
@@ -119,12 +119,12 @@ export default function MembersModal({ workspace, currentUserId, onClose, onChan
                       <option value="VIEWER">Viewer</option>
                       <option value="EDITOR">Editor</option>
                     </select>
-                    <button type="button" onClick={() => remove(m)} aria-label={m.status === "PENDING" ? `Cancel invitation for ${m.email}` : `Remove ${m.email}`} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600">
+                    <button type="button" onClick={() => remove(m)} aria-label={m.status === "PENDING" ? `Cancel invitation for ${m.email}` : `Remove ${m.email}`} className="rounded-lg p-1.5 text-[var(--slate-faint)] hover:bg-red-50 hover:text-red-600">
                       <Trash2 size={14} />
                     </button>
                   </>
                 ) : (
-                  <span className="text-xs font-bold uppercase tracking-widest text-slate-500">{m.role === "EDITOR" ? "Editor" : "Viewer"}</span>
+                  <span className="text-xs font-bold text-[var(--slate)]">{m.role === "EDITOR" ? "Editor" : "Viewer"}</span>
                 )}
               </span>
             </li>

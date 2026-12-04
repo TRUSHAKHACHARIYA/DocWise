@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <article>
       <h1>Privacy Policy</h1>
-      <p className="text-sm text-slate-500">Effective {effectiveDate}</p>
+      <p className="text-sm text-[var(--slate)]">Effective {effectiveDate}</p>
 
       <p>
         This policy explains what {companyName} (&quot;we&quot;) collects when you use DocWise, why, and the

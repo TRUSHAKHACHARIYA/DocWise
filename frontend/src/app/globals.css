@@ -1,41 +1,58 @@
 @import "tailwindcss";
 
 :root {
-  --cream: #faf8f4;
-  --warm-white: #fffdf9;
-  --ink: #1a1814;
-  --ink-muted: #6b6560;
-  --ink-faint: #b5b0a8;
-  --rust: #c4471e;
-  --rust-light: #f5e8e2;
-  --rust-dark: #9b3415;
-  --sage: #4a6741;
-  --sage-light: #e8eee6;
-  --border: rgba(26, 24, 20, 0.1);
-  --border-strong: rgba(26, 24, 20, 0.18);
+  /* Palette: paper, ink, citation blue, highlighter.
+     Legacy names (cream, rust, sage) are kept as aliases so every
+     screen picks up the new palette without a rename sweep. */
+  --paper: #f6f7f9;
+  --sheet: #ffffff;
+  --ink: #16203a;
+  --slate: #5b6478;
+  --slate-faint: #8e96a8;
+  --rule: #dce0e8;
+  --cite: #2e46c9;
+  --cite-light: #e6eafb;
+  --cite-dark: #2438a6;
+  --highlight: #eef36a;
+  --highlight-soft: #f7f9c2;
+  --verified: #2f7a5b;
+  --verified-light: #e2f0e9;
+
+  --cream: var(--paper);
+  --warm-white: var(--sheet);
+  --ink-muted: var(--slate);
+  --ink-faint: var(--slate-faint);
+  --rust: var(--cite);
+  --rust-light: var(--cite-light);
+  --rust-dark: var(--cite-dark);
+  --sage: var(--verified);
+  --sage-light: var(--verified-light);
+  --border: rgba(22, 32, 58, 0.1);
+  --border-strong: rgba(22, 32, 58, 0.18);
 }
 
 @theme {
-  --color-brand-50: #faf8f4;
-  --color-brand-100: #f5e8e2;
-  --color-brand-200: #ecd1c7;
-  --color-brand-400: #e06a44;
-  --color-brand-500: #c4471e;
-  --color-brand-600: #9b3415;
-  --color-brand-700: #7c2d12;
-  --color-brand-800: #431407;
-  --color-brand-900: #1a1814;
+  --color-brand-50: #f2f4fd;
+  --color-brand-100: #e6eafb;
+  --color-brand-200: #c7d0f6;
+  --color-brand-300: #9eadee;
+  --color-brand-400: #6e83e2;
+  --color-brand-500: #2e46c9;
+  --color-brand-600: #2438a6;
+  --color-brand-700: #1d2d85;
+  --color-brand-800: #18245f;
+  --color-brand-900: #16203a;
 
-  --color-surface: #fffdf9;
-  --color-surface-secondary: #faf8f4;
-  --color-surface-tertiary: #f5efe7;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f6f7f9;
+  --color-surface-tertiary: #eef0f4;
 
   --border-radius-DEFAULT: 10px;
   --border-radius-lg: 16px;
   --border-radius-xl: 24px;
 
-  --shadow-card: 0 1px 3px 0 rgb(26 24 20 / 0.06), 0 1px 2px -1px rgb(26 24 20 / 0.06);
-  --shadow-card-hover: 0 12px 28px 0 rgb(26 24 20 / 0.10);
+  --shadow-card: 0 1px 2px 0 rgb(22 32 58 / 0.05);
+  --shadow-card-hover: 0 8px 24px -8px rgb(22 32 58 / 0.14);
 
   --animate-fade-in: fadeIn 0.3s ease-out;
   --animate-slide-up: slideUp 0.3s ease-out;
@@ -131,15 +148,35 @@
   }
 
   .font-display {
-    font-family: var(--font-playfair), serif;
+    font-family: var(--font-serif), Georgia, serif;
+    font-optical-sizing: auto;
   }
 
   .font-body {
-    font-family: var(--font-dm-sans), sans-serif;
+    font-family: var(--font-sans), system-ui, sans-serif;
   }
 
   .font-mono {
-    font-family: var(--font-dm-mono), monospace;
+    font-family: var(--font-mono), ui-monospace, monospace;
+  }
+
+  /* The highlighter: used only where a passage is cited. */
+  .mark-cite {
+    background-image: linear-gradient(transparent 12%, var(--highlight) 12%, var(--highlight) 92%, transparent 92%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .mark-cite-idle {
+    background-size: 0% 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mark-cite {
+      transition: background-size 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   }
 }
 
@@ -154,12 +191,9 @@
   }
 
   body {
-    background:
-      radial-gradient(circle at top left, rgba(196, 71, 30, 0.08), transparent 30%),
-      radial-gradient(circle at bottom right, rgba(74, 103, 65, 0.08), transparent 28%),
-      var(--color-surface-secondary);
-    color: #1a1814;
-    font-family: var(--font-dm-sans), sans-serif;
+    background: var(--color-surface-secondary);
+    color: var(--ink);
+    font-family: var(--font-sans), system-ui, sans-serif;
   }
 
   h1,
@@ -168,7 +202,19 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-playfair), serif;
+    font-family: var(--font-serif), Georgia, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cite);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--highlight);
+    color: var(--ink);
   }
 }
 
@@ -176,7 +222,7 @@
   .card {
     background-color: var(--color-surface);
     border-radius: var(--border-radius-lg);
-    border: 1px solid rgba(26, 24, 20, 0.1);
+    border: 1px solid rgba(22, 32, 58, 0.1);
     box-shadow: var(--shadow-card);
   }
 
@@ -188,7 +234,7 @@
   .card-hover {
     background-color: var(--color-surface);
     border-radius: var(--border-radius-lg);
-    border: 1px solid rgba(26, 24, 20, 0.1);
+    border: 1px solid rgba(22, 32, 58, 0.1);
     box-shadow: var(--shadow-card);
     transition: box-shadow 0.2s;
   }
@@ -205,11 +251,11 @@
   .input-base {
     width: 100%;
     padding: 0.75rem 0.9rem;
-    border-radius: 12px;
-    border: 1.5px solid rgba(26, 24, 20, 0.16);
+    border-radius: 8px;
+    border: 1px solid rgba(22, 32, 58, 0.16);
     background: var(--color-surface);
     font-size: 0.875rem;
-    color: #1a1814;
+    color: var(--ink);
     transition: all 0.15s;
     outline: none;
   }
@@ -229,8 +275,8 @@
   }
 
   .input-base:focus {
-    border-color: #c4471e;
-    box-shadow: 0 0 0 3px rgba(196, 71, 30, 0.12);
+    border-color: var(--cite);
+    box-shadow: 0 0 0 3px rgba(46, 70, 201, 0.12);
   }
 
   .input-base:disabled {
@@ -244,10 +290,10 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 0.5rem 1rem;
-    border-radius: 8px;
+    border-radius: 6px;
     font-size: 0.875rem;
     font-weight: 500;
-    background-color: #c4471e;
+    background-color: var(--ink);
     color: #ffffff;
     border: none;
     cursor: pointer;
@@ -256,7 +302,7 @@
   }
 
   .btn-primary:hover {
-    background-color: #9b3415;
+    background-color: #24305a;
   }
 
   .btn-primary:active {
@@ -274,19 +320,19 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 0.5rem 1rem;
-    border-radius: 8px;
+    border-radius: 6px;
     font-size: 0.875rem;
     font-weight: 500;
     background-color: var(--color-surface);
-    color: #1a1814;
-    border: 1px solid rgba(26, 24, 20, 0.14);
+    color: var(--ink);
+    border: 1px solid rgba(22, 32, 58, 0.14);
     cursor: pointer;
     transition: all 0.15s;
     outline: none;
   }
 
   .btn-secondary:hover {
-    background-color: #f5efe7;
+    background-color: #eef0f4;
   }
 
   .btn-secondary:active {
@@ -304,7 +350,7 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 0.5rem 1rem;
-    border-radius: 8px;
+    border-radius: 6px;
     font-size: 0.875rem;
     font-weight: 500;
     background: transparent;
@@ -316,7 +362,7 @@
   }
 
   .btn-ghost:hover {
-    background-color: rgba(26, 24, 20, 0.06);
+    background-color: rgba(22, 32, 58, 0.06);
   }
 
   .btn-ghost:active {
@@ -334,7 +380,7 @@
 
   .streaming-cursor::after {
     content: "▌";
-    color: #c4471e;
+    color: var(--cite);
     animation: pulseSoft 2s ease-in-out infinite;
   }
 }
@@ -349,10 +395,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbbdb1;
+  background: #c5cbd6;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a99080;
+  background: #9aa2b3;
 }

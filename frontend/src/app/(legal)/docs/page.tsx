@@ -32,7 +32,7 @@ export default function ApiDocsPage() {
   return (
     <article>
       <h1>API reference</h1>
-      <p className="text-slate-500">Upload documents, ask questions with cited answers and compare documents from your own code.</p>
+      <p className="text-[var(--slate)]">Upload documents, ask questions with cited answers and compare documents from your own code.</p>
 
       <h2>Authentication</h2>
       <p>

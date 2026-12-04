@@ -50,7 +50,7 @@ export default function Modal({
       />
       
       {/* Modal Card */}
-      <div className="relative w-full max-w-lg bg-white rounded-[2.5rem] shadow-[0_25px_80px_-15px_rgba(0,0,0,0.3)] border border-white/20 overflow-hidden transform transition-all animate-slide-up">
+      <div className="relative w-full max-w-lg bg-white rounded-xl shadow-[0_25px_80px_-15px_rgba(0,0,0,0.3)] border border-white/20 overflow-hidden transform transition-all animate-slide-up">
         {/* Header decoration */}
         <div className={cn(
           "absolute top-0 inset-x-0 h-1.5",
@@ -60,19 +60,19 @@ export default function Modal({
         <div className="p-8 sm:p-10">
           <div className="flex items-start justify-between gap-6">
             <div className="flex-1">
-              <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-2 flex items-center gap-3">
+              <h3 className="text-2xl font-semibold text-[var(--ink)] tracking-tight mb-2 flex items-center gap-3">
                 {variant === 'danger' && <AlertTriangle size={24} className="text-red-500" />}
                 {title}
               </h3>
               {description && (
-                <p className="text-sm text-slate-500 font-medium leading-relaxed">
+                <p className="text-sm text-[var(--slate)] font-medium leading-relaxed">
                   {description}
                 </p>
               )}
             </div>
             <button 
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-xl transition-all"
+              className="p-2 text-[var(--slate-faint)] hover:text-[var(--slate)] hover:bg-slate-50 rounded-xl transition-all"
             >
               <X size={20} />
             </button>

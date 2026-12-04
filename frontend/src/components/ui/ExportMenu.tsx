@@ -39,14 +39,14 @@ export default function ExportMenu({ onExport, disabled, label = "Export", badge
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-xl border border-[rgba(26,24,20,0.10)] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[var(--ink-muted)] transition-colors hover:bg-[var(--cream)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex items-center gap-2 rounded-xl border border-[rgba(22,32,58,0.10)] bg-white px-3 py-2 text-[10px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--cream)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Download size={14} />
         {label}
         {badge && <span className="ml-1 rounded-sm bg-amber-100 px-1 text-[8px] text-amber-700">{badge}</span>}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-30 mt-2 w-56 overflow-hidden rounded-2xl border border-[rgba(26,24,20,0.10)] bg-white shadow-xl">
+        <div role="menu" className="absolute right-0 z-30 mt-2 w-56 overflow-hidden rounded-lg border border-[rgba(22,32,58,0.10)] bg-white shadow-xl">
           {OPTIONS.map(({ format, label: l, hint, icon: Icon }) => (
             <button
               key={format}

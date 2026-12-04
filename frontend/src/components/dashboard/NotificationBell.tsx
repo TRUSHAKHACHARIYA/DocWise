@@ -75,7 +75,7 @@ export default function NotificationBell() {
         onClick={toggle}
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         aria-expanded={open}
-        className="relative rounded-full p-2.5 text-[var(--ink-muted)] transition-colors hover:bg-[rgba(26,24,20,0.05)]"
+        className="relative rounded-full p-2.5 text-[var(--ink-muted)] transition-colors hover:bg-[rgba(22,32,58,0.05)]"
       >
         <Bell size={18} />
         {unread > 0 && (
@@ -85,10 +85,10 @@ export default function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-80 overflow-hidden rounded-2xl border border-[rgba(26,24,20,0.10)] bg-white shadow-xl">
-          <div className="border-b border-slate-100 px-4 py-3 text-xs font-black uppercase tracking-widest text-slate-500">Notifications</div>
+        <div className="absolute right-0 z-40 mt-2 w-80 overflow-hidden rounded-lg border border-[rgba(22,32,58,0.10)] bg-white shadow-xl">
+          <div className="border-b border-slate-100 px-4 py-3 text-xs font-semibold text-[var(--slate)]">Notifications</div>
           {items.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-slate-500">Nothing yet. You&apos;ll be told here when a document is ready.</p>
+            <p className="px-4 py-6 text-center text-sm text-[var(--slate)]">Nothing yet. You&apos;ll be told here when a document is ready.</p>
           ) : (
             <ul className="max-h-96 overflow-y-auto">
               {items.map((n) => (
@@ -105,8 +105,8 @@ export default function NotificationBell() {
                         : <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-500" />}
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-slate-800">{n.title}</span>
-                      {n.body && <span className="line-clamp-2 block text-xs text-slate-500">{n.body}</span>}
-                      <span className="mt-1 block text-[11px] text-slate-400">{timeAgo(n.createdAt)}</span>
+                      {n.body && <span className="line-clamp-2 block text-xs text-[var(--slate)]">{n.body}</span>}
+                      <span className="mt-1 block text-[11px] text-[var(--slate-faint)]">{timeAgo(n.createdAt)}</span>
                     </span>
                   </button>
                 </li>

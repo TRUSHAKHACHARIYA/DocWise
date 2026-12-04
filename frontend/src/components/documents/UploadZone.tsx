@@ -126,14 +126,14 @@ export default function UploadZone({ onUpload }: UploadZoneProps) {
   return (
     <div className="space-y-6">
       {/* Tabs */}
-      <div className="flex p-1.5 bg-slate-100 rounded-2xl w-fit">
+      <div className="flex p-1.5 bg-slate-100 rounded-lg w-fit">
         <button
           onClick={() => setActiveTab('file')}
           className={cn(
             "flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all",
             activeTab === 'file' 
               ? "bg-white text-brand-600 shadow-sm" 
-              : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
+              : "text-[var(--slate)] hover:text-[var(--ink)] hover:bg-slate-200/50"
           )}
         >
           <Upload size={18} />
@@ -145,7 +145,7 @@ export default function UploadZone({ onUpload }: UploadZoneProps) {
             "flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all",
             activeTab === 'url' 
               ? "bg-white text-brand-600 shadow-sm" 
-              : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
+              : "text-[var(--slate)] hover:text-[var(--ink)] hover:bg-slate-200/50"
           )}
         >
           <Globe size={18} />
@@ -160,7 +160,7 @@ export default function UploadZone({ onUpload }: UploadZoneProps) {
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
           className={cn(
-            "relative border-2 border-dashed rounded-3xl p-12 flex flex-col items-center justify-center transition-all cursor-pointer group overflow-hidden",
+            "relative border-2 border-dashed rounded-xl p-12 flex flex-col items-center justify-center transition-all cursor-pointer group overflow-hidden",
             isDragging 
               ? "border-brand-500 bg-brand-50/50 scale-[0.99]" 
               : "border-slate-200 bg-white hover:border-brand-400 hover:bg-slate-50/50"
@@ -183,47 +183,47 @@ export default function UploadZone({ onUpload }: UploadZoneProps) {
           />
 
           <div className={cn(
-            "w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-4 transition-all group-hover:scale-110 group-hover:bg-brand-100 group-hover:text-brand-600",
+            "w-16 h-16 rounded-lg bg-slate-100 flex items-center justify-center text-[var(--slate-faint)] mb-4 transition-all group-hover:scale-110 group-hover:bg-brand-100 group-hover:text-brand-600",
             isDragging && "scale-110 bg-brand-100 text-brand-600"
           )}>
             <Upload size={32} />
           </div>
 
           <div className="text-center relative z-10">
-            <h3 className="text-lg font-bold text-slate-900 mb-1">
+            <h3 className="text-lg font-bold text-[var(--ink)] mb-1">
               {isDragging ? "Drop your files here" : "Click or drag to upload"}
             </h3>
-            <p className="text-sm text-slate-500 font-medium">
+            <p className="text-sm text-[var(--slate)] font-medium">
               Support PDF, DOCX, TXT, and Images (Max 10MB)
             </p>
           </div>
         </div>
       ) : (
-        <div className="bg-white border-2 border-slate-200 rounded-3xl p-12 flex flex-col items-center justify-center text-center transition-all">
-          <div className="w-16 h-16 rounded-2xl bg-brand-50 flex items-center justify-center text-brand-600 mb-6">
+        <div className="bg-white border-2 border-slate-200 rounded-xl p-12 flex flex-col items-center justify-center text-center transition-all">
+          <div className="w-16 h-16 rounded-lg bg-brand-50 flex items-center justify-center text-brand-600 mb-6">
             <Link2 size={32} />
           </div>
           
-          <h3 className="text-lg font-bold text-slate-900 mb-1">Import from URL</h3>
-          <p className="text-sm text-slate-500 font-medium mb-8 max-w-sm">
+          <h3 className="text-lg font-bold text-[var(--ink)] mb-1">Import from URL</h3>
+          <p className="text-sm text-[var(--slate)] font-medium mb-8 max-w-sm">
             We'll scrape the text content from any public webpage and add it to your knowledge base.
           </p>
 
           <form onSubmit={handleUrlSubmit} className="w-full max-w-lg flex items-center gap-3">
             <div className="relative flex-1">
-              <Globe className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <Globe className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--slate-faint)]" size={18} />
               <input
                 type="url"
                 placeholder="https://example.com/article"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
-                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-all font-medium"
+                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-all font-medium"
               />
             </div>
             <Button 
               type="submit" 
               disabled={isIngesting || !urlInput}
-              className="gap-2 shrink-0 rounded-2xl h-[46px]"
+              className="gap-2 shrink-0 rounded-lg h-[46px]"
             >
               {isIngesting ? "Analyzing..." : "Ingest"}
               {!isIngesting && <ArrowRight size={18} />}
@@ -238,7 +238,7 @@ export default function UploadZone({ onUpload }: UploadZoneProps) {
           {files.map((item, index) => (
             <div 
               key={`${item.file.name}-${index}`}
-              className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center gap-4 animate-slide-up shadow-sm"
+              className="bg-white border border-slate-200 rounded-lg p-4 flex items-center gap-4 animate-slide-up shadow-sm"
               style={{ animationDelay: `${index * 50}ms` }}
             >
               <div className={cn(
@@ -250,8 +250,8 @@ export default function UploadZone({ onUpload }: UploadZoneProps) {
               
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1.5">
-                  <p className="text-sm font-bold text-slate-900 truncate pr-4">{item.file.name}</p>
-                  <span className="text-xs font-bold text-slate-500">
+                  <p className="text-sm font-bold text-[var(--ink)] truncate pr-4">{item.file.name}</p>
+                  <span className="text-xs font-bold text-[var(--slate)]">
                     {item.status === 'uploading' ? `${Math.round(item.progress)}%` : item.status}
                   </span>
                 </div>
@@ -279,7 +279,7 @@ export default function UploadZone({ onUpload }: UploadZoneProps) {
                     e.stopPropagation();
                     removeFile(index);
                   }}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                  className="p-1.5 text-[var(--slate-faint)] hover:text-[var(--slate)] hover:bg-slate-100 rounded-lg transition-colors"
                 >
                   <X size={16} />
                 </button>

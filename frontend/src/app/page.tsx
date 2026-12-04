@@ -1,82 +1,61 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  FileText,
-  FolderOpen,
-  GitCompare,
-  Lock,
-  PanelRight,
-  Scale,
-  ScrollText,
-  Sparkles,
-  Users,
-  Zap,
-} from "lucide-react";
-import Button from "@/components/ui/Button";
-import Badge from "@/components/ui/Badge";
-import HeroVisual from "@/components/dashboard/HeroVisual";
+import { Check } from "lucide-react";
+import CitationDemo from "@/components/landing/CitationDemo";
+import { LEGAL } from "@/lib/legal";
+import Wordmark from "@/components/ui/Wordmark";
 
-const coreBenefits = [
+const steps = [
   {
-    icon: Zap,
-    title: "Grounded citations",
-    desc: "Every answer links to the exact page and passage—click a citation to open the source in the panel.",
+    title: "Upload your documents",
+    desc: "Add PDFs and Word files, including scanned ones. DocWise reads them in the background, so a 300-page agreement doesn't hold you up.",
   },
   {
-    icon: PanelRight,
-    title: "3-panel citation workspace",
-    desc: "Documents, chat, and embedded PDF preview side by side—verify evidence without leaving the thread.",
+    title: "Ask in plain language",
+    desc: "Ask one document or the whole library at once. Answers stream in as they're written.",
   },
   {
-    icon: FolderOpen,
-    title: "Multi-document queries",
-    desc: "Ask across contracts, policies, and reports in one session—not one file at a time.",
-  },
-  {
-    icon: GitCompare,
-    title: "Document comparison",
-    desc: "Select two documents and get a cited summary of differences—ideal for MSAs, policies, and redlines.",
-  },
-  {
-    icon: Sparkles,
-    title: "Fast onboarding",
-    desc: "Load sample documents and suggested prompts so new users see value in under a minute.",
-  },
-  {
-    icon: Lock,
-    title: "Governance built in",
-    desc: "Audit logs, role-based access, plan quotas, and admin analytics for compliance-heavy workflows.",
+    title: "Check the source",
+    desc: "Click any citation to open the page beside the answer, with the passage highlighted.",
   },
 ];
 
-const useCases = [
+const capabilities = [
   {
-    icon: Scale,
-    title: "Contract review",
-    desc: "Query clauses, obligations, and risks across agreements with page-level citations.",
+    title: "Ask across your whole library",
+    desc: "Select the contracts, policies or reports you need and ask once. DocWise searches all of them and tells you which document each point came from.",
   },
   {
-    icon: ScrollText,
-    title: "Policy & SOP Q&A",
-    desc: "Find answers across handbooks, policies, and standard operating procedures instantly.",
+    title: "Read the answer next to the page",
+    desc: "Your documents, the conversation and the PDF sit side by side. Citations jump to the exact passage, so checking a claim takes a click, not a search.",
   },
   {
-    icon: BookOpen,
-    title: "Research libraries",
-    desc: "Analyze reports, papers, and filings together—built for analyst and research teams.",
+    title: "Compare two versions",
+    desc: "Pick two documents and get a cited summary of what changed — useful for redlines, policy revisions and competing vendor terms.",
   },
   {
-    icon: FileText,
-    title: "Due diligence",
-    desc: "Upload deal rooms and disclosure documents; get cited summaries under deadline pressure.",
+    title: "Work with scanned PDFs",
+    desc: "Image-only pages are run through OCR before indexing, so older signed copies are searchable too.",
   },
   {
-    icon: Users,
-    title: "Internal knowledge",
-    desc: "Turn scattered PDFs and Word docs into a searchable knowledge base with cited answers.",
+    title: "Build on the API",
+    desc: "Pro and Enterprise plans include API keys for querying your library from your own tools.",
   },
+];
+
+const questions = [
+  { team: "Legal", q: "Which of our vendor agreements renew automatically in the next 90 days?" },
+  { team: "Compliance", q: "Where does our retention policy conflict with the data processing addendum?" },
+  { team: "Research", q: "What do these five reports say about pricing pressure in 2026?" },
+  { team: "Due diligence", q: "List every change-of-control clause in the data room." },
+  { team: "Operations", q: "What does the handbook say about approving overtime?" },
+];
+
+const governance = [
+  { title: "Audit log", desc: "Logins, uploads and deletions are recorded for review." },
+  { title: "Roles", desc: "Separate user and admin access, with admin analytics." },
+  { title: "Private workspaces", desc: "Each account's documents are isolated from everyone else's." },
+  { title: "Usage limits", desc: "Plan quotas for documents, questions and storage are enforced." },
+  { title: "Full deletion", desc: "Deleting an account removes its files, search index and logs." },
 ];
 
 const plans = [
@@ -84,416 +63,262 @@ const plans = [
     name: "Free",
     price: "$0",
     period: "forever",
-    features: ["3 documents", "20 questions / month", "10MB max file size"],
-    cta: "Get started free",
-    highlight: false,
+    desc: "For trying DocWise on a few documents.",
+    features: ["3 documents", "20 questions a month", "Files up to 10 MB"],
+    cta: "Start free",
+    featured: false,
   },
   {
     name: "Starter",
     price: "$19",
-    period: "per month",
-    features: ["20 documents", "200 questions / month", "Email support"],
-    cta: "Start Starter",
-    highlight: false,
+    period: "a month",
+    desc: "For individuals reviewing documents every week.",
+    features: ["20 documents", "200 questions a month", "Email support"],
+    cta: "Choose Starter",
+    featured: false,
   },
   {
     name: "Pro",
     price: "$49",
-    period: "per month",
-    features: ["100 documents", "1,000 questions / month", "Multi-doc queries", "Document comparison", "API access"],
-    cta: "Start Pro trial",
-    highlight: true,
+    period: "a month",
+    desc: "For teams working across a full library.",
+    features: ["100 documents", "1,000 questions a month", "Questions across documents", "Document comparison", "API access"],
+    cta: "Choose Pro",
+    featured: true,
   },
-];
-
-const proofPoints = [
-  "3-panel chat with embedded PDF citations",
-  "Compare two documents with cited excerpts",
-  "Sample docs & suggested prompts on day one",
-];
-
-const shippedFeatures = [
-  "Citation panel + PDF highlights",
-  "Multi-document RAG chat",
-  "Document comparison",
-  "Sample onboarding",
-  "Admin audit logs & RBAC",
-  "API keys (Pro+)",
-];
-
-
-const governanceItems = [
-  "Audit logging for logins, uploads, and deletions",
-  "Role-based access control (User / Admin)",
-  "Plan-based usage quotas and storage limits",
-  "Password-confirmed account deletion with data cleanup",
-  "API key auth for programmatic access (Pro+)",
 ];
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[var(--cream)] text-[var(--ink)]">
-      <nav className="sticky top-0 z-50 border-b border-[rgba(26,24,20,0.08)] bg-[rgba(250,248,244,0.88)] backdrop-blur-xl">
-        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--ink)] text-[var(--cream)] shadow-md">
-              <FileText size={18} />
-            </div>
-            <span className="font-display text-xl font-bold tracking-tight">DocWise</span>
+    <div className="min-h-screen overflow-x-hidden bg-[var(--paper)] text-[var(--ink)]">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-white focus:px-3 focus:py-2">
+        Skip to content
+      </a>
+
+      <nav className="sticky top-0 z-50 border-b border-[var(--rule)] bg-[rgba(246,247,249,0.9)] backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+          <Link href="/" aria-label="DocWise home">
+            <Wordmark />
           </Link>
 
-          <div className="hidden gap-8 md:flex">
-            <a href="#features" className="text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]">Features</a>
-            <a href="#benefits" className="text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]">Benefits</a>
-            <a href="#use-cases" className="text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]">Use cases</a>
-            <a href="#how-it-works" className="text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]">How it works</a>
-            <a href="#security" className="text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]">Security</a>
-            <a href="#pricing" className="text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]">Pricing</a>
+          <div className="hidden items-center gap-8 text-sm text-[var(--slate)] md:flex">
+            <a href="#how-it-works" className="hover:text-[var(--ink)]">How it works</a>
+            <a href="#product" className="hover:text-[var(--ink)]">Product</a>
+            <a href="#security" className="hover:text-[var(--ink)]">Security</a>
+            <a href="#pricing" className="hover:text-[var(--ink)]">Pricing</a>
+            <Link href="/docs" className="hover:text-[var(--ink)]">API</Link>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Link href="/login">
-              <Button variant="ghost" size="sm">Sign in</Button>
-            </Link>
-            <Link href="/register">
-              <Button size="sm" className="shadow-lg shadow-brand-500/10">Get started</Button>
-            </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/login" className="btn-ghost">Log in</Link>
+            <Link href="/register" className="btn-primary">Start free</Link>
           </div>
         </div>
       </nav>
 
-      <main>
-        <section className="relative mx-auto grid max-w-7xl gap-12 px-6 pb-20 pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-28">
-          <div className="pointer-events-none absolute left-0 top-8 -z-10 h-56 w-56 rounded-full bg-[rgba(196,71,30,0.10)] blur-[90px] animate-drift" />
-          <div className="pointer-events-none absolute right-12 top-24 -z-10 h-44 w-44 rounded-full bg-[rgba(74,103,65,0.10)] blur-[80px] animate-float-delayed" />
-
-          <div>
-            <Badge className="animation-delay-1 animate-reveal-up mb-6 bg-[var(--rust-light)] text-[10px] font-black uppercase tracking-[0.18em] text-[var(--rust-dark)]">
-              Secure document intelligence
-            </Badge>
-            <h1 className="animate-reveal-up animation-delay-2 max-w-2xl font-display text-4xl font-bold leading-[1.08] tracking-tight md:text-6xl lg:text-[3.4rem]">
-              Ask your contracts, policies, and reports anything—
-              <em className="italic text-brand-600"> with citations you can trust.</em>
+      <main id="main">
+        {/* Hero */}
+        <section className="mx-auto max-w-6xl px-6 pb-20 pt-16 sm:pt-24">
+          <div className="max-w-3xl">
+            <h1 className="font-display text-[44px] font-medium leading-[1.04] tracking-[-0.02em] sm:text-[64px] lg:text-[76px]">
+              Every answer points to the page it came from.
             </h1>
-            <p className="animate-reveal-up animation-delay-3 mt-6 max-w-xl text-lg leading-8 text-[var(--ink-muted)]">
-              DocWise is a secure multi-document AI workspace: chat across your library with cited answers, verify sources in a 3-panel view, and compare two documents side by side—with admin controls built in.
+            <p className="mt-6 max-w-[38rem] text-lg leading-8 text-[var(--slate)]">
+              DocWise reads your contracts, policies and reports, answers questions across all of them, and
+              highlights the passage behind each claim. You check the source instead of taking the answer on trust.
             </p>
-            <div className="animate-reveal-up animation-delay-4 mt-10 flex flex-wrap gap-4">
-              <Link href="/register">
-                <Button size="lg" className="h-14 rounded-2xl px-8 text-base font-bold" icon={<ArrowRight size={18} />}>
-                  Start for free
-                </Button>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link href="/register" className="btn-primary px-5 py-3 text-[15px]">
+                Start free
               </Link>
-              <a href="#how-it-works">
-                <Button variant="outline" size="lg" className="h-14 rounded-2xl px-8 text-base font-bold">
-                  See how it works
-                </Button>
+              <a href="#how-it-works" className="btn-secondary px-5 py-3 text-[15px]">
+                See how it works
               </a>
+              <span className="ml-1 text-sm text-[var(--slate)]">Free plan includes 3 documents.</span>
             </div>
-            <p className="animate-reveal-up animation-delay-5 mt-5 flex items-center gap-2 text-sm text-[var(--ink-faint)]">
-              <span className="h-px w-6 bg-[var(--ink-faint)]" />
-              No credit card required. Built for legal, compliance, and research teams.
+          </div>
+
+          <div className="mt-16">
+            <CitationDemo />
+            <p className="mt-3 text-sm text-[var(--slate)]">
+              Click a numbered citation to see the passage it rests on. Sample contract shown.
             </p>
-
-            <div className="mt-10 grid gap-3 sm:grid-cols-3">
-              {proofPoints.map((item, index) => (
-                <div
-                  key={item}
-                  className={`animate-reveal-up rounded-[1.5rem] border border-[rgba(26,24,20,0.08)] bg-[rgba(255,253,249,0.7)] px-4 py-4 shadow-[0_18px_40px_-30px_rgba(26,24,20,0.28)] backdrop-blur-sm transition-transform duration-300 hover:-translate-y-1 ${index === 0 ? "animation-delay-3" : index === 1 ? "animation-delay-4" : "animation-delay-5"}`}
-                >
-                  <div className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--rust-dark)]">Why teams choose DocWise</div>
-                  <p className="text-sm font-semibold text-[var(--ink-muted)]">{item}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="animate-reveal-up animation-delay-4">
-            <HeroVisual />
           </div>
         </section>
 
-        <section id="features" className="border-y border-[rgba(26,24,20,0.08)] bg-[var(--warm-white)] px-6 py-14">
-          <div className="mx-auto max-w-7xl">
-            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">In the product today</p>
-                <h2 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-4xl">
-                  Shipped for legal &amp; compliance teams
-                </h2>
-              </div>
-              <p className="max-w-md text-sm leading-7 text-[var(--ink-muted)]">
-                Not a roadmap slide deck—these capabilities are live in DocWise, from citation-backed chat to document comparison.
-              </p>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-3">
-              {shippedFeatures.map((feature) => (
-                <span
-                  key={feature}
-                  className="inline-flex items-center gap-2 rounded-full border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] px-4 py-2 text-sm font-semibold text-[var(--ink-muted)]"
-                >
-                  <Check size={14} className="text-brand-500" />
-                  {feature}
-                </span>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="benefits" className="mx-auto max-w-7xl px-6 py-24">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Core benefits</p>
-            <h2 className="mt-4 font-display text-4xl font-bold tracking-tight md:text-5xl">
-              A workspace—not a single-PDF chat tool.
+        {/* How it works */}
+        <section id="how-it-works" className="border-t border-[var(--rule)] bg-white">
+          <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+            <h2 className="max-w-xl font-display text-4xl font-medium leading-tight sm:text-5xl">
+              From upload to a cited answer in three steps.
             </h2>
-            <p className="mt-5 text-lg leading-8 text-[var(--ink-muted)]">
-              Purpose-built for teams who need grounded answers, governance, and control across large document libraries.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-0 overflow-hidden rounded-[2rem] border border-[rgba(26,24,20,0.10)] bg-[rgba(26,24,20,0.08)] md:grid-cols-2 lg:grid-cols-3">
-            {coreBenefits.map((benefit, index) => {
-              const Icon = benefit.icon;
-              return (
-                <div
-                  key={benefit.title}
-                  className={`group bg-[var(--warm-white)] p-10 transition-all duration-300 hover:-translate-y-1 hover:bg-white animate-reveal-up ${index % 3 === 0 ? "animation-delay-1" : index % 3 === 1 ? "animation-delay-2" : "animation-delay-3"}`}
-                >
-                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--rust-light)] text-brand-600 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
-                    <Icon size={24} />
-                  </div>
-                  <h3 className="mb-3 text-xl font-bold">{benefit.title}</h3>
-                  <p className="text-sm leading-7 text-[var(--ink-muted)]">{benefit.desc}</p>
-                </div>
-              );
-            })}
+            <ol className="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
+              {steps.map((step, i) => (
+                <li key={step.title} className="border-t border-[var(--ink)] pt-5">
+                  <span className="font-display text-2xl text-[var(--cite)] tabular-nums">{i + 1}</span>
+                  <h3 className="mt-3 font-sans text-lg font-semibold tracking-normal">{step.title}</h3>
+                  <p className="mt-2 max-w-sm leading-7 text-[var(--slate)]">{step.desc}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        <section id="use-cases" className="border-y border-[rgba(26,24,20,0.08)] bg-[var(--warm-white)] px-6 py-24">
-          <div className="mx-auto max-w-7xl">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Use cases</p>
-              <h2 className="mt-4 font-display text-4xl font-bold tracking-tight md:text-5xl">
-                Built for serious document work.
+        {/* Capabilities */}
+        <section id="product" className="border-t border-[var(--rule)]">
+          <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 sm:py-24 lg:grid-cols-[0.8fr_1.2fr]">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <h2 className="font-display text-4xl font-medium leading-tight sm:text-5xl">
+                Built for documents people sign.
               </h2>
-              <p className="mt-5 text-lg leading-8 text-[var(--ink-muted)]">
-                From contract review to policy search—DocWise fits workflows where wrong answers are costly.
+              <p className="mt-5 max-w-sm leading-7 text-[var(--slate)]">
+                Contracts, policies and filings are read closely and argued over. DocWise is made for that kind of
+                reading, not for skimming a single PDF.
+              </p>
+            </div>
+            <dl className="divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
+              {capabilities.map((item) => (
+                <div key={item.title} className="grid gap-2 py-7 sm:grid-cols-[14rem_1fr] sm:gap-8">
+                  <dt className="font-semibold">{item.title}</dt>
+                  <dd className="leading-7 text-[var(--slate)]">{item.desc}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {/* Questions teams ask */}
+        <section className="border-t border-[var(--rule)] bg-white">
+          <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+            <h2 className="max-w-2xl font-display text-4xl font-medium leading-tight sm:text-5xl">
+              The questions teams bring to it.
+            </h2>
+            <ul className="mt-12">
+              {questions.map((item) => (
+                <li
+                  key={item.q}
+                  className="grid gap-1 border-t border-[var(--rule)] py-5 last:border-b sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-8"
+                >
+                  <span className="text-sm text-[var(--slate)]">{item.team}</span>
+                  <span className="font-display text-2xl leading-snug sm:text-[28px]">{item.q}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Governance */}
+        <section id="security" className="bg-[var(--ink)] text-white">
+          <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 sm:py-24 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <h2 className="font-display text-4xl font-medium leading-tight sm:text-5xl">
+                A record of who saw what.
+              </h2>
+              <p className="mt-5 max-w-sm leading-7 text-white/65">
+                Compliance-heavy teams need to show their work. DocWise keeps the controls admins ask about in the
+                product, not in a roadmap.
+              </p>
+            </div>
+            <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+              {governance.map((item) => (
+                <div key={item.title} className="border-t border-white/20 pt-4">
+                  <dt className="font-semibold">{item.title}</dt>
+                  <dd className="mt-1.5 leading-7 text-white/65">{item.desc}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {/* Pricing */}
+        <section id="pricing" className="border-t border-[var(--rule)]">
+          <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <h2 className="font-display text-4xl font-medium leading-tight sm:text-5xl">Pricing</h2>
+              <p className="max-w-md text-[var(--slate)]">
+                Start free. Upgrade when you need more documents or want to ask across several at once.
               </p>
             </div>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {useCases.map((useCase, index) => {
-                const Icon = useCase.icon;
-                return (
-                  <div
-                    key={useCase.title}
-                    className={`rounded-[2rem] border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-34px_rgba(26,24,20,0.28)] animate-reveal-up ${index === 0 ? "animation-delay-1" : index === 1 ? "animation-delay-2" : "animation-delay-3"}`}
+            <div className="mt-12 grid gap-4 lg:grid-cols-3">
+              {plans.map((plan) => (
+                <div
+                  key={plan.name}
+                  className={`flex flex-col rounded-xl border p-7 ${
+                    plan.featured
+                      ? "border-[var(--ink)] bg-white shadow-[0_20px_50px_-30px_rgba(22,32,58,0.45)]"
+                      : "border-[var(--rule)] bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-sans text-lg font-semibold tracking-normal">{plan.name}</h3>
+                    {plan.featured && (
+                      <span className="rounded-[4px] bg-[var(--highlight)] px-2 py-0.5 text-xs font-medium text-[var(--ink)]">
+                        Recommended
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-sm text-[var(--slate)]">{plan.desc}</p>
+                  <p className="mt-6 flex items-baseline gap-2">
+                    <span className="font-display text-5xl font-medium tabular-nums">{plan.price}</span>
+                    <span className="text-sm text-[var(--slate)]">{plan.period}</span>
+                  </p>
+                  <ul className="mt-6 flex-1 space-y-3 border-t border-[var(--rule)] pt-6 text-sm">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2.5">
+                        <Check size={16} className="mt-0.5 shrink-0 text-[var(--verified)]" aria-hidden="true" />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/register"
+                    className={`mt-8 w-full py-2.5 ${plan.featured ? "btn-primary" : "btn-secondary"}`}
                   >
-                    <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--rust-light)] text-brand-600">
-                      <Icon size={22} />
-                    </div>
-                    <h3 className="text-lg font-bold">{useCase.title}</h3>
-                    <p className="mt-3 text-sm leading-7 text-[var(--ink-muted)]">{useCase.desc}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section id="how-it-works" className="mx-auto max-w-7xl px-6 py-24">
-          <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr]">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">How it works</p>
-              <h2 className="mt-4 font-display text-4xl font-bold tracking-tight md:text-5xl">
-                Upload. Ask across docs. Verify with citations.
-              </h2>
-              <div className="mt-10 space-y-0 border-t border-[rgba(26,24,20,0.10)]">
-                {[
-                  ["1", "Upload or try samples", "Add PDFs and Word docs—or load sample MSAs and policies to explore instantly."],
-                  ["2", "Ask across documents", "Select multiple files and query your workspace in plain English."],
-                  ["3", "Verify in the citation panel", "Click any citation to open the source PDF with the passage highlighted."],
-                  ["4", "Compare two versions", "Run a cited comparison on obligations, terms, or policy differences."],
-                ].map(([num, title, desc], index) => (
-                  <div key={title} className={`flex gap-5 border-b border-[rgba(26,24,20,0.10)] py-7 animate-reveal-up ${index === 0 ? "animation-delay-1" : index === 1 ? "animation-delay-2" : index === 2 ? "animation-delay-3" : "animation-delay-4"}`}>
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[rgba(26,24,20,0.18)] bg-[var(--warm-white)] text-sm font-bold text-[var(--ink-muted)]">
-                      {num}
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold">{title}</h3>
-                      <p className="mt-2 text-sm leading-7 text-[var(--ink-muted)]">{desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-[2rem] border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-8 shadow-[0_18px_50px_-24px_rgba(26,24,20,0.28)]">
-              <div className="mb-4 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--rust-dark)]">Compare workflow</div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-[1.25rem] border border-brand-200 bg-brand-50 p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-brand-700">MSA_v1.pdf</p>
-                  <p className="mt-2 text-xs italic text-[var(--ink-muted)]">&ldquo;90 days written notice required…&rdquo;</p>
-                </div>
-                <div className="rounded-[1.25rem] border border-brand-200 bg-brand-50 p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-brand-700">MSA_v2.pdf</p>
-                  <p className="mt-2 text-xs italic text-[var(--ink-muted)]">&ldquo;60 days written notice required…&rdquo;</p>
-                </div>
-              </div>
-              <div className="mt-4 rounded-2xl bg-[var(--cream)] p-4 text-sm text-[var(--ink-muted)]">
-                <p className="font-semibold text-[var(--ink)]">Termination notice</p>
-                <p className="mt-2 leading-6">Notice period shortened from 90 to 60 days. Early-exit fee language unchanged in Exhibit B.</p>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <div className="inline-flex rounded-full bg-[var(--sage-light)] px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--sage)]">
-                  Cited excerpts from both docs
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="security" className="border-y border-[rgba(26,24,20,0.08)] bg-[var(--warm-white)] px-6 py-24">
-          <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Security &amp; governance</p>
-              <h2 className="mt-4 font-display text-4xl font-bold tracking-tight md:text-5xl">
-                Enterprise trust, from day one.
-              </h2>
-              <p className="mt-5 text-lg leading-8 text-[var(--ink-muted)]">
-                DocWise is built for teams that need more than a chatbot—audit trails, access control, and visibility across the workspace.
-              </p>
-              <div className="mt-8 space-y-4">
-                {governanceItems.map((item) => (
-                  <div key={item} className="flex items-start gap-3 text-sm text-[var(--ink-muted)]">
-                    <Check size={16} className="mt-0.5 shrink-0 text-brand-500" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="rounded-[2rem] border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] p-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--rust-light)] text-brand-600">
-                  <Lock size={24} />
-                </div>
-                <div>
-                  <p className="text-sm font-bold">Admin oversight</p>
-                  <p className="text-xs text-[var(--ink-faint)]">Analytics, audit logs, and queue triage</p>
-                </div>
-              </div>
-              <div className="mt-6 space-y-3 rounded-[1.5rem] border border-[rgba(26,24,20,0.08)] bg-[var(--warm-white)] p-5 text-sm">
-                <div className="flex justify-between border-b border-[rgba(26,24,20,0.08)] pb-3">
-                  <span className="text-[var(--ink-faint)]">Active users</span>
-                  <span className="font-semibold">24</span>
-                </div>
-                <div className="flex justify-between border-b border-[rgba(26,24,20,0.08)] pb-3">
-                  <span className="text-[var(--ink-faint)]">Documents this month</span>
-                  <span className="font-semibold">186</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--ink-faint)]">Audit events (7d)</span>
-                  <span className="font-semibold">1,042</span>
-                </div>
-              </div>
-              <p className="mt-4 text-xs text-[var(--ink-faint)]">Illustrative admin dashboard metrics.</p>
-            </div>
-          </div>
-        </section>
-
-        <section id="pricing" className="mx-auto max-w-7xl px-6 py-24">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Pricing</p>
-            <h2 className="mt-4 font-display text-4xl font-bold tracking-tight md:text-5xl">
-              Simple, honest pricing.
-            </h2>
-            <p className="mt-5 text-lg leading-8 text-[var(--ink-muted)]">Start free. Upgrade when your team needs more documents, questions, or API access.</p>
-          </div>
-
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {plans.map((plan, index) => (
-              <div
-                key={plan.name}
-                className={[
-                  "relative rounded-[2.25rem] border p-8 transition-all duration-300 hover:-translate-y-1 animate-reveal-up",
-                  index === 0 ? "animation-delay-1" : index === 1 ? "animation-delay-2" : "animation-delay-3",
-                  plan.highlight
-                    ? "border-[rgba(194,91,58,0.20)] bg-[linear-gradient(180deg,#fff6ec_0%,#f7e4d3_100%)] text-[var(--ink)] shadow-2xl shadow-[rgba(194,91,58,0.12)] hover:shadow-[0_28px_60px_-38px_rgba(194,91,58,0.28)]"
-                    : "border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] hover:shadow-[0_28px_60px_-40px_rgba(26,24,20,0.24)]",
-                ].join(" ")}
-              >
-                {plan.highlight && (
-                  <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-600 px-4 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-white">
-                    Most popular
-                  </div>
-                )}
-                <div className={plan.highlight ? "text-sm font-black uppercase tracking-[0.18em] text-[var(--rust-dark)]" : "text-sm font-black uppercase tracking-[0.18em] opacity-70"}>{plan.name}</div>
-                <div className="mt-4 flex items-end gap-2">
-                  <span className="font-display text-5xl font-bold">{plan.price}</span>
-                  <span className={plan.highlight ? "pb-1 text-sm text-[var(--ink-muted)]" : "pb-1 text-sm opacity-70"}>{plan.period}</span>
-                </div>
-                <div className="my-8 h-px bg-[rgba(26,24,20,0.10)]" />
-                <div className="space-y-3">
-                  {plan.features.map((feature) => (
-                    <div key={feature} className="flex items-center gap-3 text-sm">
-                      <Check size={16} className="text-brand-500" />
-                      <span className="text-[var(--ink-muted)]">{feature}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-8">
-                  <Link href="/register">
-                    <Button className="w-full rounded-2xl py-3 font-bold" variant={plan.highlight ? "primary" : "outline"}>
-                      {plan.cta}
-                    </Button>
+                    {plan.cta}
                   </Link>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+
+            <p className="mt-6 text-sm text-[var(--slate)]">
+              Need more seats, higher limits or a custom agreement? Enterprise plans are available —{" "}
+              <a href={`mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent("DocWise Enterprise")}`} className="text-[var(--cite)] underline underline-offset-4">
+                talk to us
+              </a>
+              .
+            </p>
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 pb-24">
-          <div className="relative overflow-hidden rounded-[2.5rem] border border-[rgba(194,91,58,0.18)] bg-[linear-gradient(180deg,#fff7ef_0%,#f5e1d1_100%)] px-8 py-16 text-center text-[var(--ink)] shadow-[0_24px_60px_-32px_rgba(194,91,58,0.20)] sm:px-12">
-            <div className="absolute left-10 top-8 h-20 w-20 rounded-full bg-[rgba(196,71,30,0.10)] blur-2xl animate-float" />
-            <div className="absolute bottom-8 right-12 h-24 w-24 rounded-full bg-[rgba(74,103,65,0.10)] blur-2xl animate-float-delayed" />
-            <h2 className="font-display text-4xl font-bold tracking-tight md:text-5xl text-[var(--ink)]">
-              Ready to turn your document library into an AI workspace?
+        {/* Closing */}
+        <section className="border-t border-[var(--rule)] bg-white">
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-6 py-20 sm:py-24 md:flex-row md:items-end md:justify-between">
+            <h2 className="max-w-2xl font-display text-4xl font-medium leading-tight sm:text-5xl">
+              Bring one contract. Ask it the question you&apos;d ask a colleague.
             </h2>
-            <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-[var(--ink-muted)]">
-              Join legal, compliance, and research teams who get grounded, cited answers across their entire library.
-            </p>
-            <div className="mt-10 flex flex-wrap justify-center gap-4">
-              <Link href="/register">
-                <Button size="lg" className="h-14 rounded-2xl px-8 text-base font-bold">Start for free</Button>
-              </Link>
-              <Link href="/login">
-                <Button variant="outline" size="lg" className="h-14 rounded-2xl px-8 text-base font-bold bg-white text-[var(--ink)] hover:bg-[var(--cream)]">
-                  Sign in
-                </Button>
-              </Link>
+            <div className="flex gap-3">
+              <Link href="/register" className="btn-primary px-5 py-3 text-[15px]">Start free</Link>
+              <Link href="/login" className="btn-secondary px-5 py-3 text-[15px]">Log in</Link>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-[rgba(26,24,20,0.08)] bg-[var(--warm-white)]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-10 md:flex-row md:items-center md:justify-between">
-          <span className="font-display text-xl font-bold">DocWise</span>
-          <div className="flex flex-wrap gap-6 text-sm text-[var(--ink-faint)]">
-            <a href="#features" className="hover:text-[var(--ink)]">Features</a>
-            <a href="#benefits" className="hover:text-[var(--ink)]">Benefits</a>
-            <a href="#use-cases" className="hover:text-[var(--ink)]">Use cases</a>
+      <footer className="border-t border-[var(--rule)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-10 text-sm text-[var(--slate)] md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            <Wordmark />
+            <span>© {new Date().getFullYear()}</span>
+          </div>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+            <a href="#product" className="hover:text-[var(--ink)]">Product</a>
             <a href="#security" className="hover:text-[var(--ink)]">Security</a>
             <a href="#pricing" className="hover:text-[var(--ink)]">Pricing</a>
-            <a href="/docs" className="hover:text-[var(--ink)]">API</a>
-            <a href="/privacy" className="hover:text-[var(--ink)]">Privacy</a>
-            <a href="/terms" className="hover:text-[var(--ink)]">Terms</a>
-          </div>
-          <span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-            DocWise © 2026
-          </span>
+            <Link href="/docs" className="hover:text-[var(--ink)]">API docs</Link>
+            <Link href="/privacy" className="hover:text-[var(--ink)]">Privacy</Link>
+            <Link href="/terms" className="hover:text-[var(--ink)]">Terms</Link>
+          </nav>
         </div>
       </footer>
     </div>

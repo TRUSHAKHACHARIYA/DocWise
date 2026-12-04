@@ -37,12 +37,12 @@ function VerifyEmailContent() {
         <div className="animate-in fade-in zoom-in duration-500">
           <div className="relative mb-8">
             <div className="absolute inset-0 bg-brand-200 rounded-full blur-xl opacity-20 animate-pulse" />
-            <div className="relative w-20 h-20 bg-brand-50 rounded-[2rem] flex items-center justify-center text-brand-600 shadow-xl shadow-brand-100 ring-4 ring-white">
+            <div className="relative w-20 h-20 bg-brand-50 rounded-xl flex items-center justify-center text-brand-600 shadow-xl shadow-brand-100 ring-4 ring-white">
               <Loader2 className="h-10 w-10 animate-spin" />
             </div>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight">Verifying Email</h1>
-          <p className="text-slate-500 text-sm font-medium uppercase tracking-widest leading-relaxed max-w-[280px]">
+          <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Verifying your email</h1>
+          <p className="text-[var(--slate)] text-sm font-medium leading-relaxed max-w-[280px]">
             Please wait while we confirm your workspace credentials...
           </p>
         </div>
@@ -50,29 +50,29 @@ function VerifyEmailContent() {
 
       {status === "success" && (
         <div className="animate-in fade-in zoom-in duration-500">
-          <div className="relative mb-8 mx-auto w-20 h-20 bg-emerald-50 rounded-[2rem] flex items-center justify-center text-emerald-600 shadow-xl shadow-emerald-100 ring-4 ring-white">
+          <div className="relative mb-8 mx-auto w-20 h-20 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 shadow-xl shadow-emerald-100 ring-4 ring-white">
             <CheckCircle2 className="h-10 w-10 animate-bounce-subtle" />
           </div>
-          <h1 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight">Success!</h1>
-          <p className="text-slate-500 text-sm font-medium leading-relaxed max-w-[280px] mb-8">
+          <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Email verified</h1>
+          <p className="text-[var(--slate)] text-sm font-medium leading-relaxed max-w-[280px] mb-8">
             Your email is verified. We're getting your workspace ready...
           </p>
           <div className="space-y-4">
              <Button onClick={() => router.push("/dashboard")} className="w-full" size="lg" icon={<ArrowRight size={18} />}>
                 Go to Dashboard
              </Button>
-             <p className="text-[10px] font-black uppercase text-slate-400 tracking-tighter">Redirecting in seconds...</p>
+             <p className="text-[10px] font-semibold text-[var(--slate-faint)]">Redirecting in seconds...</p>
           </div>
         </div>
       )}
 
       {status === "error" && (
         <div className="animate-in fade-in zoom-in duration-500">
-          <div className="relative mb-8 mx-auto w-20 h-20 bg-rose-50 rounded-[2rem] flex items-center justify-center text-rose-500 shadow-xl shadow-rose-100 ring-4 ring-white">
+          <div className="relative mb-8 mx-auto w-20 h-20 bg-rose-50 rounded-xl flex items-center justify-center text-rose-500 shadow-xl shadow-rose-100 ring-4 ring-white">
             <XCircle className="h-10 w-10" />
           </div>
-          <h1 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight">Failed</h1>
-          <p className="text-slate-500 text-sm font-medium leading-relaxed max-w-[280px] mb-8">
+          <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">We couldn&apos;t verify this link</h1>
+          <p className="text-[var(--slate)] text-sm font-medium leading-relaxed max-w-[280px] mb-8">
             The link is invalid or has expired. Please try again or contact support.
           </p>
           <div className="flex flex-col gap-3">

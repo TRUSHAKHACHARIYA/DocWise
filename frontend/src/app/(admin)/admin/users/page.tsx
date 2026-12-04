@@ -49,7 +49,7 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-3 rounded-2xl border border-zinc-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-3 rounded-lg border border-zinc-200 shadow-sm">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
           <input 
@@ -85,7 +85,7 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Users Table */}
-      <div className="bg-white border border-zinc-200 rounded-[2rem] overflow-hidden shadow-sm">
+      <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>

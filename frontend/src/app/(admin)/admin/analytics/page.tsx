@@ -26,9 +26,9 @@ import {
 
 const PLAN_COLORS: Record<string, string> = {
   FREE: "#94a3b8",
-  STARTER: "#818cf8",
-  PRO: "#6366f1",
-  ENTERPRISE: "#312e81",
+  STARTER: "#9eadee",
+  PRO: "#2e46c9",
+  ENTERPRISE: "#16203a",
 };
 
 export default function AdminAnalyticsPage() {
@@ -72,7 +72,7 @@ export default function AdminAnalyticsPage() {
             Live metrics from your database
           </p>
         </div>
-        <div className="flex items-center gap-2 px-6 py-2.5 bg-white border border-zinc-200 rounded-2xl shadow-sm text-sm font-bold text-zinc-600">
+        <div className="flex items-center gap-2 px-6 py-2.5 bg-white border border-zinc-200 rounded-lg shadow-sm text-sm font-bold text-zinc-600">
           <Calendar size={18} />
           Last 30 Days
         </div>
@@ -116,16 +116,16 @@ export default function AdminAnalyticsPage() {
           <h3 className="text-xl font-black text-zinc-900 uppercase tracking-tight">
             Daily Messages
           </h3>
-          <div className="h-[400px] bg-white border border-zinc-200 rounded-[3rem] p-10 relative overflow-hidden">
+          <div className="h-[400px] bg-white border border-zinc-200 rounded-xl p-10 relative overflow-hidden">
             {isLoading && chartData.length === 0 ? (
-              <Skeleton className="h-full w-full rounded-[2rem]" />
+              <Skeleton className="h-full w-full rounded-xl" />
             ) : chartData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorMessages" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#2e46c9" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#2e46c9" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -147,7 +147,7 @@ export default function AdminAnalyticsPage() {
                   <Area
                     type="monotone"
                     dataKey="messages"
-                    stroke="#6366f1"
+                    stroke="#2e46c9"
                     strokeWidth={4}
                     fillOpacity={1}
                     fill="url(#colorMessages)"
@@ -166,9 +166,9 @@ export default function AdminAnalyticsPage() {
           <h3 className="text-xl font-black text-zinc-900 uppercase tracking-tight">
             Plan Distribution
           </h3>
-          <div className="h-[400px] bg-white border border-zinc-200 rounded-[3rem] p-10 flex flex-col items-center justify-center relative">
+          <div className="h-[400px] bg-white border border-zinc-200 rounded-xl p-10 flex flex-col items-center justify-center relative">
             {isLoading && pieData.length === 0 ? (
-              <Skeleton className="h-full w-full rounded-[2rem]" />
+              <Skeleton className="h-full w-full rounded-xl" />
             ) : pieData.length > 0 ? (
               <>
                 <ResponsiveContainer width="100%" height="100%">

@@ -52,7 +52,7 @@ export default function VerificationBanner() {
           <div className="h-4 w-px bg-amber-200" />
           <a
             href={`mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent("Email verification help")}`}
-            className="text-[10px] font-black uppercase tracking-widest text-amber-500 hover:text-amber-700 transition-colors flex items-center gap-1"
+            className="text-[10px] font-semibold text-amber-500 hover:text-amber-700 transition-colors flex items-center gap-1"
           >
             Support <ArrowRight size={10} />
           </a>

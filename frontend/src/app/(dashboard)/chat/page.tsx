@@ -237,21 +237,21 @@ export default function ChatPage() {
       )}
 
       {/* Sidebar: Sessions + document context */}
-      <div className="w-80 flex flex-col bg-[var(--warm-white)] border border-[rgba(26,24,20,0.10)] rounded-[2.5rem] overflow-hidden shadow-sm transition-all duration-300 z-20">
-        <div className="flex items-center justify-between border-b border-[rgba(26,24,20,0.08)] p-6">
-          <h3 className="text-lg font-black uppercase tracking-tighter text-[var(--ink)]">Conversations</h3>
-          <Button onClick={handleNewSession} size="sm" className="h-8 w-8 rounded-xl border-none bg-[var(--rust)] p-0 shadow-lg shadow-[rgba(194,91,58,0.18)]">
+      <div className="w-80 flex flex-col bg-[var(--warm-white)] border border-[rgba(22,32,58,0.10)] rounded-xl overflow-hidden shadow-sm transition-all duration-300 z-20">
+        <div className="flex items-center justify-between border-b border-[rgba(22,32,58,0.08)] p-6">
+          <h3 className="text-lg font-semibold text-[var(--ink)]">Conversations</h3>
+          <Button onClick={handleNewSession} size="sm" className="h-8 w-8 rounded-xl border-none bg-[var(--rust)] p-0 shadow-lg shadow-[rgba(46,70,201,0.18)]">
             <Plus size={16} />
           </Button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
           {isLoading && sessions.length === 0 ? (
-            [1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-16 rounded-2xl" />)
+            [1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-16 rounded-lg" />)
           ) : sessions.map((session) => (
             <div key={session.id} className="relative group/item">
               {renamingSessionId === session.id ? (
-                <div className="rounded-2xl border-2 border-[var(--rust)] bg-[var(--cream)] p-3">
+                <div className="rounded-lg border-2 border-[var(--rust)] bg-[var(--cream)] p-3">
                   <input
                     autoFocus
                     value={newTitle}
@@ -263,21 +263,21 @@ export default function ChatPage() {
                     className="w-full bg-transparent border-none text-sm font-bold text-[var(--ink)] outline-none"
                   />
                   <div className="flex justify-end gap-2 mt-2">
-                    <button onClick={() => setRenamingSessionId(null)} className="text-[10px] font-black uppercase text-[var(--ink-faint)] transition-colors hover:text-[var(--ink-muted)]">Cancel</button>
-                    <button onClick={() => handleRename(session.id)} className="text-[10px] font-black uppercase text-brand-600">Save</button>
+                    <button onClick={() => setRenamingSessionId(null)} className="text-[10px] font-semibold text-[var(--ink-faint)] transition-colors hover:text-[var(--ink-muted)]">Cancel</button>
+                    <button onClick={() => handleRename(session.id)} className="text-[10px] font-semibold text-brand-600">Save</button>
                   </div>
                 </div>
               ) : (
                 <div
                   className={cn(
-                    "relative flex w-full cursor-pointer items-center gap-3 rounded-2xl p-4 text-left transition-all overflow-visible",
+                    "relative flex w-full cursor-pointer items-center gap-3 rounded-lg p-4 text-left transition-all overflow-visible",
                     activeSessionId === session.id 
-                      ? "bg-[var(--rust)] text-white shadow-lg shadow-[rgba(194,91,58,0.22)]" 
+                      ? "bg-[var(--rust)] text-white shadow-lg shadow-[rgba(46,70,201,0.22)]" 
                       : "font-bold text-[var(--ink-muted)] hover:bg-[var(--cream)]"
                   )}
                   onClick={() => setActiveSessionId(session.id)}
                 >
-                  <MessageSquare size={18} className={activeSessionId === session.id ? "text-[#ffe1d4]" : "text-[var(--ink-faint)]"} />
+                  <MessageSquare size={18} className={activeSessionId === session.id ? "text-[#c7d0f6]" : "text-[var(--ink-faint)]"} />
                   <div className="flex-1 min-w-0">
                     <div className="truncate text-sm">{session.title}</div>
                     <div className={cn(
@@ -297,7 +297,7 @@ export default function ChatPage() {
                     title="Conversation options"
                     className={cn(
                       "rounded-lg p-1.5 transition-colors",
-                      activeSessionId === session.id ? "text-white hover:bg-white/10" : "text-[var(--ink-faint)] hover:bg-[rgba(26,24,20,0.06)]"
+                      activeSessionId === session.id ? "text-white hover:bg-white/10" : "text-[var(--ink-faint)] hover:bg-[rgba(22,32,58,0.06)]"
                     )}
                   >
                     <MoreVertical size={16} />
@@ -307,7 +307,7 @@ export default function ChatPage() {
                   {activeMenuId === session.id && (
                     <div 
                       ref={menuRef}
-                      className="absolute right-0 top-[calc(100%+0.5rem)] z-30 w-40 overflow-hidden rounded-2xl border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-1 shadow-xl"
+                      className="absolute right-0 top-[calc(100%+0.5rem)] z-30 w-40 overflow-hidden rounded-lg border border-[rgba(22,32,58,0.10)] bg-[var(--warm-white)] p-1 shadow-xl"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <button 
@@ -331,14 +331,14 @@ export default function ChatPage() {
             </div>
           ))}
           {!isLoading && sessions.length === 0 && (
-            <div className="mt-10 p-8 text-center text-xs font-bold uppercase tracking-widest text-slate-400">
+            <div className="mt-10 p-8 text-center text-xs font-bold text-[var(--slate-faint)]">
               No chats yet
             </div>
           )}
         </div>
 
-        <div className="border-t border-[rgba(26,24,20,0.08)] p-4">
-          <h4 className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[var(--ink-muted)]">
+        <div className="border-t border-[rgba(22,32,58,0.08)] p-4">
+          <h4 className="mb-3 flex items-center gap-2 text-[10px] font-semibold text-[var(--ink-muted)]">
             <FileText size={14} />
             Active documents
           </h4>
@@ -349,7 +349,7 @@ export default function ChatPage() {
                 type="button"
                 onClick={() => setFolderFilter("all")}
                 className={cn(
-                  "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[9px] font-black uppercase tracking-wider transition-colors",
+                  "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[9px] font-semibold   transition-colors",
                   folderFilter === "all"
                     ? "bg-[var(--ink)] text-white"
                     : "bg-[var(--cream)] text-[var(--ink-faint)] hover:text-[var(--ink-muted)]"
@@ -363,7 +363,7 @@ export default function ChatPage() {
                   type="button"
                   onClick={() => setFolderFilter(folder.id)}
                   className={cn(
-                    "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[9px] font-black uppercase tracking-wider transition-colors",
+                    "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[9px] font-semibold   transition-colors",
                     folderFilter === folder.id
                       ? "bg-[var(--ink)] text-white"
                       : "bg-[var(--cream)] text-[var(--ink-faint)] hover:text-[var(--ink-muted)]"
@@ -378,7 +378,7 @@ export default function ChatPage() {
                   type="button"
                   onClick={handleSelectAllInFolder}
                   disabled={documents.length === 0}
-                  className="rounded-lg bg-[var(--rust-light)] px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-[var(--rust-dark)] transition-colors hover:bg-[var(--rust)] hover:text-white disabled:opacity-40"
+                  className="rounded-lg bg-[var(--rust-light)] px-2.5 py-1 text-[9px] font-semibold text-[var(--rust-dark)] transition-colors hover:bg-[var(--rust)] hover:text-white disabled:opacity-40"
                   title="Select every document in this folder for the active conversation"
                 >
                   Select all
@@ -395,8 +395,8 @@ export default function ChatPage() {
                 className={cn(
                   "group relative cursor-pointer overflow-hidden rounded-xl border p-3 transition-all",
                   selectedDocIds.includes(doc.id)
-                    ? "border-[var(--rust)] bg-[var(--rust)] shadow-md shadow-[rgba(194,91,58,0.18)]"
-                    : "border-[rgba(26,24,20,0.08)] bg-[var(--cream)] hover:bg-white"
+                    ? "border-[var(--rust)] bg-[var(--rust)] shadow-md shadow-[rgba(46,70,201,0.18)]"
+                    : "border-[rgba(22,32,58,0.08)] bg-[var(--cream)] hover:bg-white"
                 )}
               >
                 <p
@@ -407,19 +407,19 @@ export default function ChatPage() {
                 >
                   {doc.name}
                 </p>
-                <span className="text-[9px] font-bold uppercase text-[var(--ink-faint)]">{doc.size}</span>
+                <span className="text-[9px] font-bold text-[var(--ink-faint)]">{doc.size}</span>
               </div>
             ))}
             {documents.length === 0 && (
               <div className="space-y-3 px-1 py-2">
-                <p className="text-center text-[10px] font-bold uppercase tracking-widest text-[var(--ink-faint)]">
+                <p className="text-center text-[10px] font-bold text-[var(--ink-faint)]">
                   Upload documents first
                 </p>
                 <Button
                   size="sm"
                   onClick={handleTrySamples}
                   disabled={isLoadingSamples}
-                  className="w-full gap-2 rounded-xl text-[10px] font-black uppercase tracking-widest"
+                  className="w-full gap-2 rounded-xl text-[10px] font-semibold"
                 >
                   <Sparkles size={14} />
                   {isLoadingSamples ? "Loading samples..." : "Try sample docs"}
@@ -431,18 +431,18 @@ export default function ChatPage() {
       </div>
 
       {/* Main Chat Area */}
-      <div className="relative flex flex-1 flex-col overflow-hidden rounded-[2.5rem] border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] shadow-sm transition-colors">
+      <div className="relative flex flex-1 flex-col overflow-hidden rounded-xl border border-[rgba(22,32,58,0.10)] bg-[var(--warm-white)] shadow-sm transition-colors">
         {!activeSessionId ? (
           <div className="flex-1 flex flex-col items-center justify-center p-10 text-center">
-            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-[2rem] bg-[var(--cream)] text-[var(--ink-faint)] animate-bounce">
+            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-[var(--cream)] text-[var(--ink-faint)] animate-bounce">
               <BrainCircuit size={40} />
             </div>
-            <h3 className="mb-2 text-2xl font-black uppercase tracking-tight text-[var(--ink)]">Ready to analyze?</h3>
-            <p className="mb-8 max-w-sm text-[10px] font-medium uppercase leading-relaxed tracking-widest text-[var(--ink-muted)]">
+            <h3 className="mb-2 text-2xl font-semibold tracking-tight text-[var(--ink)]">Ready to analyze?</h3>
+            <p className="mb-8 max-w-sm text-[10px] font-medium leading-relaxed text-[var(--ink-muted)]">
               Start a new conversation or load sample MSA and policy documents to get a cited answer in under a minute.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Button onClick={handleNewSession} size="lg" className="rounded-2xl shadow-xl shadow-[rgba(194,91,58,0.16)]">
+              <Button onClick={handleNewSession} size="lg" className="rounded-lg shadow-xl shadow-[rgba(46,70,201,0.16)]">
                 New Conversation
               </Button>
               {documents.length === 0 && (
@@ -451,7 +451,7 @@ export default function ChatPage() {
                   disabled={isLoadingSamples}
                   variant="outline"
                   size="lg"
-                  className="gap-2 rounded-2xl"
+                  className="gap-2 rounded-lg"
                 >
                   <Sparkles size={18} />
                   {isLoadingSamples ? "Loading samples..." : "Try sample documents"}
@@ -462,7 +462,7 @@ export default function ChatPage() {
         ) : (
           <>
             {/* Header info about documents */}
-            <div className="flex items-center justify-between border-b border-[rgba(26,24,20,0.08)] bg-[var(--warm-white)] px-8 py-4">
+            <div className="flex items-center justify-between border-b border-[rgba(22,32,58,0.08)] bg-[var(--warm-white)] px-8 py-4">
               <div className="flex items-center gap-4">
                 <div className="flex -space-x-2">
                    {selectedDocIds.slice(0, 3).map(id => (
@@ -471,7 +471,7 @@ export default function ChatPage() {
                      </div>
                    ))}
                 </div>
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                <span className="text-[10px] font-semibold text-[var(--slate-faint)]">
                   {selectedDocIds.length} Document(s) active
                 </span>
               </div>
@@ -481,7 +481,7 @@ export default function ChatPage() {
                   variant={sourceOnly ? "primary" : "outline"}
                   size="sm"
                   onClick={handleToggleSourceOnly}
-                  className="gap-2 rounded-xl text-[10px] font-black uppercase tracking-widest"
+                  className="gap-2 rounded-xl text-[10px] font-semibold"
                   title="Only answer from selected document passages"
                 >
                   <ShieldCheck size={14} />
@@ -491,7 +491,7 @@ export default function ChatPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => setIsCitationPanelOpen((open) => !open)}
-                  className="hidden gap-2 rounded-xl border-[rgba(26,24,20,0.10)] text-[10px] font-black uppercase tracking-widest lg:inline-flex"
+                  className="hidden gap-2 rounded-xl border-[rgba(22,32,58,0.10)] text-[10px] font-semibold lg:inline-flex"
                 >
                   {isCitationPanelOpen ? "Hide sources" : "Show sources"}
                 </Button>
@@ -507,7 +507,7 @@ export default function ChatPage() {
             {/* Messages */}
             <div className="custom-scrollbar flex-1 overflow-y-auto bg-[linear-gradient(180deg,rgba(255,250,242,0.92),rgba(250,241,230,0.78))] p-8" ref={scrollRef}>
               {messages.length === 0 && hasProcessingSelectedDocs && (
-                <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                   Documents are still processing. Suggested prompts will appear when ingestion completes.
                 </div>
               )}

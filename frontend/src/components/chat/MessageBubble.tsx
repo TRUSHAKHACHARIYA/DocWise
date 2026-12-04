@@ -38,7 +38,7 @@ export default function MessageBubble({ message, activeSource, onSourceClick }: 
     )}>
       {/* Avatar */}
       <div className={cn(
-        "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-colors",
+        "w-10 h-10 rounded-lg flex items-center justify-center shrink-0 shadow-sm transition-colors",
         isUser
           ? "bg-slate-900 dark:bg-slate-700 text-white"
           : "bg-gradient-to-br from-brand-600 to-indigo-500 text-white"
@@ -52,10 +52,10 @@ export default function MessageBubble({ message, activeSource, onSourceClick }: 
         isUser ? "items-end" : "items-start"
       )}>
         <div className={cn(
-          "px-5 py-4 rounded-3xl text-sm leading-relaxed transition-colors",
+          "px-5 py-4 rounded-xl text-sm leading-relaxed transition-colors",
           isUser
             ? "bg-brand-600 text-white rounded-tr-none shadow-lg shadow-brand-500/10"
-            : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-tl-none shadow-sm"
+            : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[var(--ink)] dark:text-slate-100 rounded-tl-none shadow-sm"
         )}>
           {message.content}
           {message.isStreaming && (
@@ -70,7 +70,7 @@ export default function MessageBubble({ message, activeSource, onSourceClick }: 
             <div className="flex items-center gap-3 ml-2">
               <button 
                 onClick={() => navigator.clipboard.writeText(message.content)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+                className="p-1.5 text-[var(--slate-faint)] hover:text-[var(--slate)] dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
                 title="Copy to clipboard"
               >
                 <Copy size={16} />
@@ -82,7 +82,7 @@ export default function MessageBubble({ message, activeSource, onSourceClick }: 
                   "p-1.5 rounded-lg transition-all",
                   rating === 'positive' 
                     ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" 
-                    : "text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
+                    : "text-[var(--slate-faint)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
                 )}
               >
                 <ThumbsUp size={16} fill={rating === 'positive' ? "currentColor" : "none"} />
@@ -94,7 +94,7 @@ export default function MessageBubble({ message, activeSource, onSourceClick }: 
                   "p-1.5 rounded-lg transition-all",
                   rating === 'negative' 
                     ? "bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400" 
-                    : "text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10"
+                    : "text-[var(--slate-faint)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10"
                 )}
               >
                 <ThumbsDown size={16} fill={rating === 'negative' ? "currentColor" : "none"} />
@@ -103,8 +103,8 @@ export default function MessageBubble({ message, activeSource, onSourceClick }: 
 
             {/* Citations / Sources */}
             {message.sources && message.sources.length > 0 && (
-              <div className="mt-3 w-full rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
-                <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-slate-500">
+              <div className="mt-3 w-full rounded-lg border border-slate-200 bg-slate-50/80 p-4">
+                <p className="mb-3 text-[10px] font-semibold text-[var(--slate)]">
                   Evidence ({message.sources.length})
                 </p>
                 <div className="flex flex-wrap gap-3">
@@ -131,7 +131,7 @@ export default function MessageBubble({ message, activeSource, onSourceClick }: 
 
         {/* Timestamp / Meta for User */}
         {isUser && (
-          <span className="text-[10px] font-bold text-slate-400 mt-2 uppercase mr-1">
+          <span className="text-[10px] font-bold text-[var(--slate-faint)] mt-2 mr-1">
             Delivered
           </span>
         )}

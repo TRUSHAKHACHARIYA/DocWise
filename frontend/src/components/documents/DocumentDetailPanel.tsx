@@ -109,7 +109,7 @@ export default function DocumentDetailPanel({ document, onClose, onDelete, onRep
               <Trash2 size={16} /> Delete
             </Button>
           ) : (
-            <span className="text-xs font-semibold text-slate-500">Shared by {document.ownerName ?? "a teammate"}</span>
+            <span className="text-xs font-semibold text-[var(--slate)]">Shared by {document.ownerName ?? "a teammate"}</span>
           )}
           <div className="flex flex-wrap gap-2">
             {canReprocess && (
@@ -144,9 +144,9 @@ export default function DocumentDetailPanel({ document, onClose, onDelete, onRep
           </div>
         )}
         {document.status === "READY" && (
-          <section className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
+          <section className="rounded-lg border border-slate-100 bg-slate-50/60 p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-500">Summary</h4>
+              <h4 className="text-[11px] font-semibold text-[var(--slate)]">Summary</h4>
               {summary ? (
                 <button type="button" onClick={() => summarize(true)} disabled={busy === "summary"} className="text-xs font-bold text-brand-600 hover:underline disabled:opacity-50">
                   {busy === "summary" ? "Regenerating…" : "Regenerate"}
@@ -155,7 +155,7 @@ export default function DocumentDetailPanel({ document, onClose, onDelete, onRep
             </div>
             {summary ? (
               <div className="space-y-3">
-                <p className="text-sm leading-6 text-slate-700">{summary.overview}</p>
+                <p className="text-sm leading-6 text-[var(--ink)]">{summary.overview}</p>
                 <CitedPoints points={summary.keyPoints} />
               </div>
             ) : (
@@ -168,7 +168,7 @@ export default function DocumentDetailPanel({ document, onClose, onDelete, onRep
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
           {rows.map(([label, value]) => (
             <div key={label}>
-              <dt className="text-[11px] font-bold uppercase tracking-widest text-slate-400">{label}</dt>
+              <dt className="text-[11px] font-bold text-[var(--slate-faint)]">{label}</dt>
               <dd className="font-semibold text-slate-800">{value}</dd>
             </div>
           ))}

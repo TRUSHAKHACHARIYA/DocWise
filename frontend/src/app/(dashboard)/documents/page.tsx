@@ -22,7 +22,7 @@ type StatusFilter = "all" | "READY" | "PROCESSING" | "FAILED";
 type SortKey = "newest" | "oldest" | "name" | "largest";
 const KINDS: DocKind[] = ["PDF", "Word", "Text", "Image", "Web page", "Other"];
 
-const selectClass = "rounded-xl border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] px-3 py-2 text-sm font-bold text-[var(--ink-muted)] outline-none focus:ring-2 focus:ring-brand-500/20";
+const selectClass = "rounded-xl border border-[rgba(22,32,58,0.10)] bg-[var(--cream)] px-3 py-2 text-sm font-bold text-[var(--ink-muted)] outline-none focus:ring-2 focus:ring-brand-500/20";
 
 export default function DocumentsPage() {
   const { documents, loadDocuments, deleteDocument, deleteBulk, moveDocumentsToFolder, isLoading } = useDocuments();
@@ -132,8 +132,8 @@ export default function DocumentsPage() {
   return (
     <div className="mx-auto flex max-w-7xl gap-6">
       <aside className="hidden w-56 shrink-0 lg:block">
-        <div className="sticky top-6 rounded-[1.5rem] border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-4">
-          <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-[var(--ink-faint)]">Folders</p>
+        <div className="sticky top-6 rounded-[1.5rem] border border-[rgba(22,32,58,0.10)] bg-[var(--warm-white)] p-4">
+          <p className="mb-3 text-[10px] font-semibold text-[var(--ink-faint)]">Folders</p>
           <div className="space-y-1">
             {(["all", "unfiled"] as const).map((key) => (
               <button
@@ -178,8 +178,8 @@ export default function DocumentsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight uppercase">Your Knowledge Base</h2>
-          <p className="text-slate-500 font-medium mt-1">
+          <h2 className="text-3xl font-extrabold text-[var(--ink)] tracking-tight">Your Knowledge Base</h2>
+          <p className="text-[var(--slate)] font-medium mt-1">
             {isLoading ? "Fetching library..." : `${folderLabel(folderFilter, folders)} — upload and organize your knowledge base.`}
           </p>
         </div>
@@ -203,14 +203,14 @@ export default function DocumentsPage() {
       {/* Toolbar */}
       <div className="flex flex-col gap-4">
         {selectedIds.length > 0 && (
-          <div className="animate-slide-up flex items-center justify-between rounded-2xl border border-[rgba(194,91,58,0.16)] bg-[var(--cream)] p-4">
+          <div className="animate-slide-up flex items-center justify-between rounded-lg border border-[rgba(46,70,201,0.16)] bg-[var(--cream)] p-4">
             <div className="flex items-center gap-3">
-              <span className="rounded-lg border border-[rgba(194,91,58,0.16)] bg-[var(--warm-white)] px-3 py-1 text-sm font-black uppercase tracking-widest text-[var(--rust-dark)] shadow-sm">
+              <span className="rounded-lg border border-[rgba(46,70,201,0.16)] bg-[var(--warm-white)] px-3 py-1 text-sm font-semibold text-[var(--rust-dark)] shadow-sm">
                 {selectedIds.length} Selected
               </span>
               <button 
                 onClick={selectAll}
-                className="text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-brand-600 transition-colors"
+                className="text-[10px] font-semibold text-[var(--slate)] hover:text-brand-600 transition-colors"
               >
                 {selectedIds.length === filteredDocs.length ? "Deselect All" : "Select All"}
               </button>
@@ -247,7 +247,7 @@ export default function DocumentsPage() {
           </div>
         )}
 
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-3 shadow-sm transition-colors duration-300 sm:flex-row">
+        <div className="flex flex-col items-center gap-4 rounded-lg border border-[rgba(22,32,58,0.10)] bg-[var(--warm-white)] p-3 shadow-sm transition-colors duration-300 sm:flex-row">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-faint)]" size={18} />
             <input 
@@ -255,7 +255,7 @@ export default function DocumentsPage() {
               placeholder="Search your documents..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-[rgba(194,91,58,0.12)] bg-[var(--cream)] px-4 py-2 pl-10 text-sm font-bold text-[var(--ink)] outline-none transition-all focus:ring-2 focus:ring-brand-500/20"
+              className="w-full rounded-xl border border-[rgba(46,70,201,0.12)] bg-[var(--cream)] px-4 py-2 pl-10 text-sm font-bold text-[var(--ink)] outline-none transition-all focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
           
@@ -276,7 +276,7 @@ export default function DocumentsPage() {
               <option value="name">Name A–Z</option>
               <option value="largest">Largest first</option>
             </select>
-            <div className="flex rounded-xl border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] p-1">
+            <div className="flex rounded-xl border border-[rgba(22,32,58,0.10)] bg-[var(--cream)] p-1">
               <button 
                 onClick={() => setViewMode('grid')}
                 className={cn(
@@ -307,7 +307,7 @@ export default function DocumentsPage() {
           viewMode === 'grid' ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid-cols-1"
         )}>
           {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
-            <Skeleton key={i} className={cn("rounded-[2rem]", viewMode === 'grid' ? "aspect-square" : "h-20 w-full")} />
+            <Skeleton key={i} className={cn("rounded-xl", viewMode === 'grid' ? "aspect-square" : "h-20 w-full")} />
           ))}
         </div>
       ) : filteredDocs.length > 0 ? (
@@ -327,14 +327,14 @@ export default function DocumentsPage() {
           ))}
         </div>
       ) : (
-        <div className="bg-white border-2 border-dashed border-slate-200 rounded-[3rem] p-20 flex flex-col items-center justify-center text-center group hover:border-brand-300 transition-colors">
-          <div className="w-20 h-20 rounded-3xl bg-slate-50 flex items-center justify-center text-slate-300 mb-6 group-hover:bg-brand-50 group-hover:text-brand-300 transition-colors">
+        <div className="bg-white border-2 border-dashed border-slate-200 rounded-xl p-20 flex flex-col items-center justify-center text-center group hover:border-brand-300 transition-colors">
+          <div className="w-20 h-20 rounded-xl bg-slate-50 flex items-center justify-center text-slate-300 mb-6 group-hover:bg-brand-50 group-hover:text-brand-300 transition-colors">
             <FileText size={40} />
           </div>
-          <h3 className="text-xl font-black text-slate-900 mb-2 uppercase tracking-tight">
+          <h3 className="text-xl font-semibold text-[var(--ink)] mb-2 tracking-tight">
             {searchQuery || statusFilter !== "all" || kindFilter !== "all" ? "No matching files" : "Build your knowledge"}
           </h3>
-          <p className="text-slate-500 font-medium max-w-xs mb-8 uppercase text-[10px] tracking-widest leading-relaxed">
+          <p className="text-[var(--slate)] font-medium max-w-xs mb-8 text-[10px] leading-relaxed">
             {searchQuery 
               ? `We couldn't find anything matching "${searchQuery}" in your current library.`
               : "Upload documents to start chatting with your private AI knowledge base."}
@@ -374,7 +374,7 @@ export default function DocumentsPage() {
           <button
             type="button"
             onClick={() => confirmMove(null)}
-            className="flex w-full items-center gap-2 rounded-xl border border-[rgba(26,24,20,0.10)] px-4 py-3 text-sm font-semibold hover:bg-[var(--cream)]"
+            className="flex w-full items-center gap-2 rounded-xl border border-[rgba(22,32,58,0.10)] px-4 py-3 text-sm font-semibold hover:bg-[var(--cream)]"
           >
             <FolderOpen size={16} />
             Unfiled
@@ -384,7 +384,7 @@ export default function DocumentsPage() {
               key={folder.id}
               type="button"
               onClick={() => confirmMove(folder.id)}
-              className="flex w-full items-center gap-2 rounded-xl border border-[rgba(26,24,20,0.10)] px-4 py-3 text-sm font-semibold hover:bg-[var(--cream)]"
+              className="flex w-full items-center gap-2 rounded-xl border border-[rgba(22,32,58,0.10)] px-4 py-3 text-sm font-semibold hover:bg-[var(--cream)]"
             >
               <FolderOpen size={16} />
               {folder.name}

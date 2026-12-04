@@ -103,14 +103,14 @@ export default function AdminOverviewPage() {
             </div>
           </div>
           
-          <div className="bg-white border border-zinc-200 rounded-[2.5rem] p-8 shadow-sm relative overflow-hidden group min-h-[400px]">
+          <div className="bg-white border border-zinc-200 rounded-xl p-8 shadow-sm relative overflow-hidden group min-h-[400px]">
             {chartData.length > 0 ? (
               <ResponsiveContainer width="100%" height={320}>
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1}/>
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#2e46c9" stopOpacity={0.1}/>
+                      <stop offset="95%" stopColor="#2e46c9" stopOpacity={0}/>
                     </linearGradient>
                     <linearGradient id="colorMessages" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.1}/>
@@ -143,7 +143,7 @@ export default function AdminOverviewPage() {
                   <Area 
                     type="monotone" 
                     dataKey="users" 
-                    stroke="#6366f1" 
+                    stroke="#2e46c9" 
                     strokeWidth={3}
                     fillOpacity={1} 
                     fill="url(#colorUsers)" 
@@ -173,7 +173,7 @@ export default function AdminOverviewPage() {
           {/* Plan Distribution */}
           <div className="space-y-6">
             <h3 className="text-xl font-black text-zinc-900 uppercase tracking-tight leading-none mb-2">Plan Mix</h3>
-            <div className="bg-white border border-zinc-200 rounded-[2.5rem] p-6 h-64 flex items-center justify-center shadow-sm">
+            <div className="bg-white border border-zinc-200 rounded-xl p-6 h-64 flex items-center justify-center shadow-sm">
                 {pieData.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -216,7 +216,7 @@ export default function AdminOverviewPage() {
               </Link>
             </div>
 
-            <div className="bg-white border border-zinc-200 rounded-[2.5rem] overflow-hidden divide-y divide-zinc-100 shadow-sm">
+            <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden divide-y divide-zinc-100 shadow-sm">
               {recentSignups.map((signup) => (
                 <div key={signup.id} className="p-5 flex items-center justify-between hover:bg-zinc-50 transition-colors group">
                   <div className="flex items-center gap-4">

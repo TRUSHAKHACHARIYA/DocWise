@@ -21,7 +21,7 @@ export default function CitedPoints({ points }: { points: CitedPoint[] }) {
   return (
     <ul className="space-y-3">
       {points.map((p, i) => (
-        <li key={i} className="text-sm leading-6 text-slate-700">
+        <li key={i} className="text-sm leading-6 text-[var(--ink)]">
           <span>{p.text}</span>
           {p.sources.map((s, j) => {
             const key = `${i}-${j}`;
@@ -39,7 +39,7 @@ export default function CitedPoints({ points }: { points: CitedPoint[] }) {
           })}
           {p.sources.map((s, j) =>
             open === `${i}-${j}` ? (
-              <blockquote key={j} className="mt-2 border-l-2 border-brand-400 pl-3 text-xs text-slate-600">
+              <blockquote key={j} className="mt-2 border-l-2 border-brand-400 pl-3 text-xs text-[var(--slate)]">
                 <span className="mb-1 block font-bold text-slate-800">{s.title}{s.page ? `, p. ${s.page}` : ""}</span>
                 {s.excerpt}
               </blockquote>
