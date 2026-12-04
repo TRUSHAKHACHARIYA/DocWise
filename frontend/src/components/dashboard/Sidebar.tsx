@@ -110,7 +110,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
           aria-label="DocWise home"
           className="flex h-16 w-full shrink-0 items-center justify-center border-b border-[var(--rule)]"
         >
-          <LogoMark size={32} />
+          <LogoMark size={40} />
         </Link>
 
         <nav className="flex w-full flex-1 flex-col items-center gap-1 px-2 py-3">
