@@ -47,6 +47,42 @@ describe("email delivery", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it("sends through Brevo's HTTPS API when BREVO_API_KEY is set (no domain needed)", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ messageId: "<br-1@smtp-relay>" }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { sendVerificationEmail } = await loadEmail({
+      NODE_ENV: "production",
+      BREVO_API_KEY: "xkeysib-test",
+      RESEND_API_KEY: "re_test_key",
+      SMTP_HOST: "",
+      EMAIL_FROM: "DocWise <someone@gmail.com>",
+      FRONTEND_URL: "https://doc-wise-iota.vercel.app",
+    });
+
+    const info = await sendVerificationEmail("user@example.com", "Ada", "tok123");
+
+    expect(info.messageId).toBe("<br-1@smtp-relay>");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.brevo.com/v3/smtp/email");
+    expect((init.headers as Record<string, string>)["api-key"]).toBe("xkeysib-test");
+    const body = JSON.parse(init.body as string);
+    expect(body).toMatchObject({ sender: { name: "DocWise", email: "someone@gmail.com" }, to: [{ email: "user@example.com" }], subject: "Verify your DocWise account" });
+    expect(body.htmlContent).toContain("/verify-email?token=tok123");
+  });
+
+  it("reports Brevo's error instead of claiming success", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ code: "unauthorized", message: "Sender not valid" }), { status: 400 })));
+    const { sendPasswordResetEmail } = await loadEmail({ NODE_ENV: "production", BREVO_API_KEY: "k", SMTP_HOST: "" });
+    await expect(sendPasswordResetEmail("a@b.com", "Bo", "t")).rejects.toThrow(/Brevo API 400: Sender not valid/);
+  });
+
+  it("parses sender addresses", async () => {
+    const { parseAddress } = await loadEmail({});
+    expect(parseAddress("DocWise <me@x.com>")).toEqual({ name: "DocWise", email: "me@x.com" });
+    expect(parseAddress('"Doc Wise" <me@x.com>')).toEqual({ name: "Doc Wise", email: "me@x.com" });
+    expect(parseAddress("me@x.com")).toEqual({ email: "me@x.com" });
+  });
+
   it("reports Resend's error instead of claiming success", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ message: "You can only send testing emails to your own email address" }), { status: 403 })));
     const { sendPasswordResetEmail } = await loadEmail({ NODE_ENV: "production", RESEND_API_KEY: "re_test_key", SMTP_HOST: "" });

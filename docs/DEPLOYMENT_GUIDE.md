@@ -54,7 +54,7 @@ point `NEXT_PUBLIC_API_URL` at `https://api.yourdomain.com`, and redeploy.
 | OpenAI | `OPENAI_API_KEY` (embeddings, `text-embedding-3-small`) | Yes, with the default `EMBEDDING_PROVIDER=openai` |
 | Pinecone | `PINECONE_API_KEY`, and an index with **dimension 1536** | Yes |
 | S3 / R2 | endpoint, access key, secret, bucket | Yes |
-| Resend | `RESEND_API_KEY` + a **verified sending domain** for `EMAIL_FROM` | Yes: users must verify email before they can upload or chat |
+| Email: Brevo **or** Resend | Brevo: `BREVO_API_KEY` + a **verified single sender** for `EMAIL_FROM` (no domain needed). Resend: `RESEND_API_KEY` + a **verified domain** (its `onboarding@resend.dev` test sender only reaches your own inbox) | Yes: users must verify email before they can upload or chat |
 | Cohere | `COHERE_API_KEY` | Optional: reranking; falls back to vector order without it |
 | NMI | `NMI_PRIVATE_API_KEY`, `NMI_WEBHOOK_SECRET`, Collect.js key | Only if paid plans are live on day 1 |
 | Sentry | `SENTRY_DSN` | Recommended: backend errors are reported when set |
@@ -211,3 +211,12 @@ NMI_PLAN_PRO=PRO
 | Sat 28 | Upload 10–20 real documents of your own; check answer quality and speed |
 | Sun 29 | Freeze code; final smoke test; snapshot the database |
 | Mon 30 | Launch 🚀 and watch Sentry and Railway logs for the first hours |
+
+## Live end-to-end test
+
+`scripts/e2e-live.mjs` drives the deployed site in a real browser: sign in, open a document, ask a question and check that the answer streams in. It fails on any API error, CORS block or crashed page.
+
+- Run it locally: `E2E_EMAIL=... E2E_PASSWORD=... npm run e2e:live`
+- On GitHub it runs after every push to `main` (after a 5-minute wait for deploys), daily, and on demand (Actions → Live E2E → Run workflow).
+- Add the repository secrets `E2E_EMAIL` and `E2E_PASSWORD`: a verified test account with at least one READY document. Each run asks one question, so give that account a paid plan in Admin → Users.
+- A failure uploads `e2e-failure.png` as a workflow artifact.

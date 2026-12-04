@@ -6,9 +6,9 @@
     "backend"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
-    "dev:frontend": "cd frontend && npm run dev",
-    "dev:backend": "cd backend && npm run dev",
+    "dev": "node init && concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "node init && cd frontend && npm run dev",
+    "dev:backend": "node init && cd backend && npm run dev",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate --workspace backend",
@@ -16,13 +16,14 @@
     "typecheck": "npm run typecheck --workspace backend && npm run typecheck --workspace frontend",
     "test": "npm run test --workspace backend && npm run test --workspace frontend",
     "lint": "npm run lint --workspace frontend",
-    "build": "npm run build --workspace backend && npm run build --workspace frontend",
+    "build": "node init && npm run build --workspace backend && npm run build --workspace frontend",
     "integrity:check": "node scripts/check-integrity.mjs",
     "docs:check": "node scripts/check-docs-sync.mjs",
     "eval:gate": "node scripts/eval-gate.mjs",
     "perf:budget": "node scripts/perf-budget-check.mjs",
     "release:check": "node scripts/release-check.mjs",
     "smoke:e2e": "node scripts/smoke-e2e.mjs",
+    "e2e:live": "node scripts/e2e-live.mjs",
     "validate:backend": "npm run typecheck --workspace backend && npm run test --workspace backend",
     "validate:frontend": "npm run lint --workspace frontend && npm run test --workspace frontend",
     "validate": "npm run integrity:check && npm run validate:backend && npm run validate:frontend && npm run docs:check && npm run release:check"
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@types/node": "^25.5.2",
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "playwright": "1.63.0"
   }
 }
