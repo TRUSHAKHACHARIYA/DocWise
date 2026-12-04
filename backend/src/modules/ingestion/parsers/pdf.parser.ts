@@ -3,7 +3,8 @@ import { pdf } from 'pdf-to-img';
 import { logger } from '../../../utils/logger';
 import { DocumentParser, ParseContext, ParsedDocument } from './parser.types';
 
-const pdfParse = require('pdf-parse');
+// pdf-parse v2 exports a PDFParse class (v1 exported a function).
+const { PDFParse } = require('pdf-parse');
 
 const SCANNED_PDF_MIN_CHARS = 50;
 const SCANNED_PDF_MIN_CHARS_PER_PAGE = 30;
@@ -31,21 +32,17 @@ export class PdfParser implements DocumentParser {
 
   async parse({ buffer, fileName }: ParseContext): Promise<ParsedDocument> {
     try {
-      const pages: string[] = [];
-
-      const options = {
-        pagerender: (pageData: any) => {
-          return pageData.getTextContent().then((textContent: any) => {
-            const pageText = textContent.items.map((item: any) => item.str).join(' ');
-            pages.push(pageText);
-            return pageText;
-          });
-        }
-      };
-
-      const data = await pdfParse(buffer, options);
-      const pageCount = data.numpages || pages.length || 1;
-      const text = data.text || pages.join('\n\n');
+      const parser = new PDFParse({ data: new Uint8Array(buffer) });
+      let result: { text: string; total: number; pages: { num: number; text: string }[] };
+      try {
+        result = await parser.getText();
+      } finally {
+        await parser.destroy().catch(() => {});
+      }
+      const pages = result.pages.map((page: { text: string }) => page.text.trim());
+      const pageCount = result.total || pages.length || 1;
+      // Join pages ourselves: v2's default text includes "-- 1 of 3 --" markers.
+      const text = pages.join('\n\n');
 
       if (isLikelyScannedPdf(text, pageCount)) {
         logger.info(`PDF appears scanned, running OCR: ${fileName}`, { pageCount });
