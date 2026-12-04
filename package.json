@@ -23,6 +23,7 @@
     "perf:budget": "node scripts/perf-budget-check.mjs",
     "release:check": "node scripts/release-check.mjs",
     "smoke:e2e": "node scripts/smoke-e2e.mjs",
+    "e2e:live": "node scripts/e2e-live.mjs",
     "validate:backend": "npm run typecheck --workspace backend && npm run test --workspace backend",
     "validate:frontend": "npm run lint --workspace frontend && npm run test --workspace frontend",
     "validate": "npm run integrity:check && npm run validate:backend && npm run validate:frontend && npm run docs:check && npm run release:check"
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@types/node": "^25.5.2",
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "playwright": "1.63.0"
   }
 }

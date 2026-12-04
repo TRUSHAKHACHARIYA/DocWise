@@ -3,10 +3,13 @@ import { env } from '../config/env';
 
 // How mail is sent, in order of preference:
 //   1. SMTP_HOST set        -> that SMTP server.
-//   2. RESEND_API_KEY set   -> Resend's HTTPS API. Not Resend's SMTP relay:
+//   2. BREVO_API_KEY set    -> Brevo's HTTPS API. Works without a domain:
+//      EMAIL_FROM only has to be a sender address verified in Brevo.
+//   3. RESEND_API_KEY set   -> Resend's HTTPS API. Not Resend's SMTP relay:
 //      Railway's trial/hobby plans block outbound SMTP ports, so an SMTP send
 //      hangs until it times out and the verification email never arrives.
-//   3. Neither              -> Ethereal test inbox (dev only; real users would
+//      Resend's test sender only delivers to the account owner's address.
+//   4. None                 -> Ethereal test inbox (dev only; real users would
 //      never get verification links, which locks them out of documents/chat).
 type MailOptions = { from: string; to: string; subject: string; html: string };
 
@@ -27,9 +30,9 @@ const smtpTransporter = nodemailer.createTransport({
   socketTimeout: SEND_TIMEOUT_MS,
 });
 
-if (env.NODE_ENV === 'production' && !process.env.SMTP_HOST && !env.RESEND_API_KEY) {
+if (env.NODE_ENV === 'production' && !process.env.SMTP_HOST && !env.BREVO_API_KEY && !env.RESEND_API_KEY) {
   console.warn(
-    '[email] Neither SMTP_HOST nor RESEND_API_KEY is set — verification and password-reset emails will not be delivered.'
+    '[email] None of SMTP_HOST, BREVO_API_KEY or RESEND_API_KEY is set — verification and password-reset emails will not be delivered.'
   );
 }
 
@@ -50,8 +53,29 @@ async function sendViaResendApi(mail: MailOptions): Promise<{ messageId: string 
   return { messageId: body?.id ?? '' };
 }
 
+/** "DocWise <me@x.com>" -> { name: "DocWise", email: "me@x.com" } */
+export function parseAddress(from: string): { name?: string; email: string } {
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  if (m) return m[1] ? { name: m[1], email: m[2].trim() } : { email: m[2].trim() };
+  return { email: from.trim() };
+}
+
+async function sendViaBrevoApi(mail: MailOptions): Promise<{ messageId: string }> {
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ sender: parseAddress(mail.from), to: [{ email: mail.to }], subject: mail.subject, htmlContent: mail.html }),
+    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+  });
+  const body: any = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(`Brevo API ${res.status}: ${body?.message || body?.code || res.statusText}`);
+  }
+  return { messageId: body?.messageId ?? '' };
+}
+
 async function deliver(mail: MailOptions, label: string) {
-  if (env.NODE_ENV === 'development' && !process.env.SMTP_HOST && !env.RESEND_API_KEY) {
+  if (env.NODE_ENV === 'development' && !process.env.SMTP_HOST && !env.BREVO_API_KEY && !env.RESEND_API_KEY) {
     const testAccount = await nodemailer.createTestAccount();
     const devTransporter = nodemailer.createTransport({
       host: 'smtp.ethereal.email',
@@ -64,9 +88,13 @@ async function deliver(mail: MailOptions, label: string) {
     return info;
   }
 
-  const info = !process.env.SMTP_HOST && env.RESEND_API_KEY
-    ? await sendViaResendApi(mail)
-    : await smtpTransporter.sendMail(mail);
+  const info = process.env.SMTP_HOST
+    ? await smtpTransporter.sendMail(mail)
+    : env.BREVO_API_KEY
+      ? await sendViaBrevoApi(mail)
+      : env.RESEND_API_KEY
+        ? await sendViaResendApi(mail)
+        : await smtpTransporter.sendMail(mail);
   console.log(`${label} sent: %s`, info.messageId);
   return info;
 }

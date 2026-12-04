@@ -61,6 +61,9 @@ const envSchema = z.object({
   PINECONE_INDEX: z.string().min(1, "Missing required env var: PINECONE_INDEX"),
 
   RESEND_API_KEY: z.string().default(""),
+  // Brevo: free tier sends from a single verified address (e.g. a Gmail
+  // address) without owning a domain. Used when set and SMTP_HOST is not.
+  BREVO_API_KEY: z.string().default(""),
   EMAIL_FROM: z.string().default("noreply@docwise.app"),
 
   NMI_PRIVATE_API_KEY: z.string().default(""),

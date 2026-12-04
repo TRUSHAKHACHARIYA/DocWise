@@ -1,0 +1,66 @@
+name: Live E2E
+
+# Drives the deployed site in a real browser: sign in, open a document, ask a
+# question and check that the answer streams in. Catches deploy-only problems
+# (CORS, cross-site auth, streaming) that unit tests can't see.
+#
+# Needs repository secrets E2E_EMAIL and E2E_PASSWORD: a verified test account
+# that has at least one READY document. Each run asks one question, so give
+# that account a paid plan (Admin -> Users) to stay under the free quota.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * *" # daily
+  workflow_dispatch:
+
+concurrency:
+  group: live-e2e
+  cancel-in-progress: true
+
+jobs:
+  live-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      E2E_FRONTEND_URL: ${{ vars.E2E_FRONTEND_URL || 'https://doc-wise-iota.vercel.app' }}
+      E2E_BACKEND_URL: ${{ vars.E2E_BACKEND_URL || 'https://docwise-backend-production.up.railway.app' }}
+      E2E_SCREENSHOT_DIR: ${{ github.workspace }}
+    steps:
+      - name: Skip when the test account isn't configured
+        if: env.E2E_EMAIL == '' || env.E2E_PASSWORD == ''
+        run: echo "::notice::Set the E2E_EMAIL and E2E_PASSWORD secrets to enable the live E2E test."
+
+      - uses: actions/checkout@v4
+        if: env.E2E_EMAIL != '' && env.E2E_PASSWORD != ''
+
+      - uses: actions/setup-node@v4
+        if: env.E2E_EMAIL != '' && env.E2E_PASSWORD != ''
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install Playwright
+        if: env.E2E_EMAIL != '' && env.E2E_PASSWORD != ''
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      - name: Wait for Vercel and Railway to deploy this commit
+        if: github.event_name == 'push' && env.E2E_EMAIL != '' && env.E2E_PASSWORD != ''
+        run: sleep 300
+
+      - name: Run live E2E
+        if: env.E2E_EMAIL != '' && env.E2E_PASSWORD != ''
+        run: node scripts/e2e-live.mjs
+
+      - name: Upload failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: e2e-failure.png
+          if-no-files-found: ignore
