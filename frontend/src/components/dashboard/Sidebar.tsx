@@ -17,6 +17,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useUsage } from "@/hooks/useUsage";
 import { cn } from "@/lib/utils";
+import Avatar from "@/components/ui/Avatar";
 
 const navItems = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -115,9 +116,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
 
       <div className="border-t border-[rgba(26,24,20,0.10)] px-4 py-4">
         <div className="mb-3 flex items-center gap-3 rounded-xl px-2 py-2">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--rust-light)] font-bold text-[var(--rust)]">
-            {user?.name?.charAt(0).toUpperCase() || "U"}
-          </div>
+          <Avatar name={user?.name} src={user?.avatarUrl} className="h-9 w-9 shrink-0 rounded-full bg-[var(--rust-light)] text-[var(--rust)]" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-[var(--ink)]">{user?.name || "User"}</p>
             <p className="truncate text-xs text-[var(--ink-faint)]">{user?.email || "user@example.com"}</p>

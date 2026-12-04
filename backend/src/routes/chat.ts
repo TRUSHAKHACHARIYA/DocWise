@@ -21,11 +21,27 @@ import { checkQuestionLimit } from '../middleware/usageLimits';
 import { incrementUsage } from '../services/usage';
 import createDOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
-import { ensureOwnedDocuments } from '../services/chatAccess';
+import { ensureAccessibleDocuments, filterAccessibleDocuments } from '../services/workspaceAccess';
 import { compareDocuments } from '../services/compare';
+import { createBriefing, BriefingInputError } from '../services/briefing';
 
 const window = new JSDOM('').window;
 const DOMPurify = createDOMPurify(window);
+
+/** Stored chunks (RetrievedChunk[] as JSON) -> the citation shape the client uses. */
+export function formatStoredSources(raw: unknown): { title: string; excerpt: string; page?: number; documentId?: string }[] {
+  let list: unknown = raw;
+  if (typeof raw === 'string') {
+    try { list = JSON.parse(raw); } catch { return []; }
+  }
+  if (!Array.isArray(list)) return [];
+  return list.map((c: any) => ({
+    title: c.title ?? c.documentName ?? 'Document',
+    excerpt: c.excerpt ?? c.text ?? '',
+    page: c.page ?? undefined,
+    documentId: c.documentId,
+  }));
+}
 
 export async function chatRoutes(app: FastifyInstance) {
   app.addHook('preHandler', requireVerified);
@@ -38,7 +54,7 @@ export async function chatRoutes(app: FastifyInstance) {
       focus: z.string().max(200).optional(),
     }).parse(req.body);
 
-    const ownedIds = await ensureOwnedDocuments(userId, documentIds);
+    const ownedIds = await ensureAccessibleDocuments(userId, documentIds);
 
     try {
       const result = await compareDocuments(userId, ownedIds, focus);
@@ -46,6 +62,25 @@ export async function chatRoutes(app: FastifyInstance) {
       return reply.send(result);
     } catch (error: any) {
       return reply.code(400).send({ error: error.message || 'Comparison failed' });
+    }
+  });
+
+  // Cited briefing across 1-5 documents.
+  app.post('/briefing', { preHandler: [checkQuestionLimit] }, async (req, reply) => {
+    const userId = req.user!.id;
+    const { documentIds, topic } = z.object({
+      documentIds: z.array(z.string().uuid()).min(1).max(5),
+      topic: z.string().trim().max(200).optional(),
+    }).parse(req.body);
+    const ownedIds = await ensureAccessibleDocuments(userId, documentIds);
+    try {
+      const briefing = await createBriefing(userId, ownedIds, topic || undefined);
+      await incrementUsage(userId, 'questionsUsed');
+      return reply.send({ briefing });
+    } catch (error: any) {
+      app.log.error(error);
+      if (error instanceof BriefingInputError) return reply.code(400).send({ error: error.message });
+      return reply.code(502).send({ error: 'Could not create the briefing. Please try again.' });
     }
   });
 
@@ -73,7 +108,7 @@ export async function chatRoutes(app: FastifyInstance) {
       title: z.string().optional()
     }).parse(req.body);
 
-    const ownedDocumentIds = await ensureOwnedDocuments(userId, documentIds ?? []);
+    const ownedDocumentIds = await ensureAccessibleDocuments(userId, documentIds ?? []);
 
     const session = await prisma.chatSession.create({
       data: {
@@ -112,7 +147,10 @@ export async function chatRoutes(app: FastifyInstance) {
     });
 
     if (!session) return reply.code(404).send({ error: 'Session not found' });
-    return reply.send({ session });
+    // Messages store their retrieved chunks as JSON; return them in the same
+    // shape the live stream sends, so citations survive a reload.
+    const messages = session.messages.map((m) => ({ ...m, sources: formatStoredSources(m.sources) }));
+    return reply.send({ session: { ...session, messages } });
   });
 
   // Update session documents
@@ -129,7 +167,7 @@ export async function chatRoutes(app: FastifyInstance) {
 
     if (!session) return reply.code(404).send({ error: 'Session not found' });
 
-    const ownedDocumentIds = await ensureOwnedDocuments(userId, documentIds);
+    const ownedDocumentIds = await ensureAccessibleDocuments(userId, documentIds);
 
     // Replace documents for the session
     await prisma.chatSessionDoc.deleteMany({
@@ -180,7 +218,13 @@ export async function chatRoutes(app: FastifyInstance) {
     });
 
     // Determine document constraints
-    const documentIds = session.documents.map(d => d.documentId);
+    // Re-check access on every question: someone removed from a workspace
+    // must not keep reading its documents through an existing chat.
+    const sessionDocIds = session.documents.map(d => d.documentId);
+    const documentIds = await filterAccessibleDocuments(userId, sessionDocIds);
+    if (sessionDocIds.length > 0 && documentIds.length === 0) {
+      return reply.code(403).send({ error: 'You no longer have access to the documents in this chat.' });
+    }
 
     // Retrieve chunks
     const chunks = await retrieveRelevantChunks(

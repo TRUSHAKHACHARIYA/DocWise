@@ -50,16 +50,30 @@ export async function retrieveRelevantChunks(
   const questionEmbedding = await embedQuery(question);
 
   // 2. Query Pinecone (Vector Search)
-  const queryTopK = documentIds?.length ? topK * 3 : 20; 
-  const vectorMatches = await queryVectors(userId, questionEmbedding, queryTopK, documentIds);
+  // Vectors live in the uploader's namespace. When specific documents are
+  // requested (callers check access first, e.g. workspace-shared documents),
+  // search each owner's namespace restricted to that owner's documents.
+  const queryTopK = documentIds?.length ? topK * 3 : 20;
+  let vectorMatches: Awaited<ReturnType<typeof queryVectors>>;
+  if (documentIds?.length) {
+    const owners = await prisma.document.findMany({ where: { id: { in: documentIds } }, select: { id: true, userId: true } });
+    const byOwner = new Map<string, string[]>();
+    owners.forEach((d) => byOwner.set(d.userId, [...(byOwner.get(d.userId) ?? []), d.id]));
+    const perOwner = await Promise.all(
+      [...byOwner.entries()].map(([ownerId, ids]) => queryVectors(ownerId, questionEmbedding, queryTopK, ids)),
+    );
+    vectorMatches = perOwner.flat().sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, queryTopK);
+  } else {
+    vectorMatches = await queryVectors(userId, questionEmbedding, queryTopK, documentIds);
+  }
 
   // 3. Query Database (Keyword Search)
   const keywords = extractKeywords(question);
   const keywordCandidates = keywords.length > 0
     ? await prisma.chunk.findMany({
         where: {
-          userId,
-          documentId: documentIds?.length ? { in: documentIds } : undefined,
+          // Explicit (access-checked) documents may belong to other users.
+          ...(documentIds?.length ? { documentId: { in: documentIds } } : { userId }),
           OR: keywords.map((keyword) => ({ text: { contains: keyword, mode: 'insensitive' as const } })),
         },
         take: 30,
@@ -114,7 +128,7 @@ export async function retrieveRelevantChunks(
   // 5. Fetch document names for titles
   const foundDocIds = Array.from(new Set(initialChunks.map(c => c.documentId)));
   const docs = await prisma.document.findMany({
-    where: { id: { in: foundDocIds }, userId },
+    where: { id: { in: foundDocIds }, ...(documentIds?.length ? {} : { userId }) },
     select: { id: true, name: true }
   });
   const docMap = new Map(docs.map(d => [d.id, d.name]));

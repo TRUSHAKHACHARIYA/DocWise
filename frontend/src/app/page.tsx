@@ -75,7 +75,7 @@ const useCases = [
   {
     icon: Users,
     title: "Internal knowledge",
-    desc: "Turn scattered PDFs and Word docs into a searchable, cited team knowledge base.",
+    desc: "Turn scattered PDFs and Word docs into a searchable knowledge base with cited answers.",
   },
 ];
 
@@ -84,7 +84,7 @@ const plans = [
     name: "Free",
     price: "$0",
     period: "forever",
-    features: ["5 documents", "20 questions / month", "10MB max file size"],
+    features: ["3 documents", "20 questions / month", "10MB max file size"],
     cta: "Get started free",
     highlight: false,
   },
@@ -100,7 +100,7 @@ const plans = [
     name: "Pro",
     price: "$49",
     period: "per month",
-    features: ["Unlimited documents", "Unlimited questions", "Multi-doc queries", "Document comparison", "API access"],
+    features: ["100 documents", "1,000 questions / month", "Multi-doc queries", "Document comparison", "API access"],
     cta: "Start Pro trial",
     highlight: true,
   },
@@ -121,7 +121,6 @@ const shippedFeatures = [
   "API keys (Pro+)",
 ];
 
-const trustedTeams = ["Meridian Legal", "Northgate Compliance", "Arxis Research", "Lumina Health", "Crestview Ops", "Meridian Legal", "Northgate Compliance", "Arxis Research", "Lumina Health", "Crestview Ops"];
 
 const governanceItems = [
   "Audit logging for logins, uploads, and deletions",
@@ -241,23 +240,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="overflow-hidden border-b border-[rgba(26,24,20,0.08)] bg-[var(--warm-white)] px-6 py-8">
-          <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 md:flex-row md:justify-between">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--ink-faint)]">Trusted by legal, research &amp; knowledge teams</span>
-            <div className="relative w-full overflow-hidden md:max-w-3xl">
-              <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[var(--warm-white)] to-transparent" />
-              <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[var(--warm-white)] to-transparent" />
-              <div className="animate-marquee flex w-max gap-6 text-sm font-semibold text-[var(--ink-faint)]">
-                {trustedTeams.map((team, index) => (
-                  <span key={`${team}-${index}`} className="rounded-full border border-[rgba(26,24,20,0.08)] bg-[rgba(250,248,244,0.9)] px-4 py-2">
-                    {team}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section id="benefits" className="mx-auto max-w-7xl px-6 py-24">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Core benefits</p>
@@ -369,36 +351,6 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-7xl px-6 py-24">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">What teams say</p>
-            <h2 className="mt-4 font-display text-4xl font-bold tracking-tight md:text-5xl">
-              Trusted by legal, compliance, and research leaders.
-            </h2>
-          </div>
-
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {[
-              ["DocWise cut our contract review cycle from days to hours—with citations we can defend.", "Sarah Rowe", "General Counsel, Northgate"],
-              ["The compare view surfaced clause drift between two MSAs in minutes, with quotes from both sides.", "Tasha Liu", "Head of Compliance, Arxis"],
-              ["Multi-document research across three years of filings—every claim linked to a page in the citation panel.", "Dr. Marcus Kim", "Research Director, Lumina Health"],
-            ].map(([quote, name, role], index) => (
-              <div key={name} className={`rounded-[2rem] border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-34px_rgba(26,24,20,0.28)] animate-reveal-up ${index === 0 ? "animation-delay-1" : index === 1 ? "animation-delay-2" : "animation-delay-3"}`}>
-                <p className="font-display text-lg italic leading-8 text-[var(--ink)]">&ldquo;{quote}&rdquo;</p>
-                <div className="mt-6 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--rust-light)] text-sm font-bold text-brand-600">
-                    {String(name).split(" ").map((part) => part[0]).join("").slice(0, 2)}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold">{name}</p>
-                    <p className="text-xs text-[var(--ink-faint)]">{role}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
           </div>
         </section>
 
@@ -535,6 +487,7 @@ export default function LandingPage() {
             <a href="#use-cases" className="hover:text-[var(--ink)]">Use cases</a>
             <a href="#security" className="hover:text-[var(--ink)]">Security</a>
             <a href="#pricing" className="hover:text-[var(--ink)]">Pricing</a>
+            <a href="/docs" className="hover:text-[var(--ink)]">API</a>
             <a href="/privacy" className="hover:text-[var(--ink)]">Privacy</a>
             <a href="/terms" className="hover:text-[var(--ink)]">Terms</a>
           </div>

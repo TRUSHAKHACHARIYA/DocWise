@@ -2,12 +2,12 @@
 
 export type MessageRole = "USER" | "ASSISTANT";
 
+/** A citation, as sent by the chat stream and by GET /chat/:id. */
 export interface MessageSource {
-  chunkId: string;
-  text: string;
+  title: string;
+  excerpt: string;
   page?: number;
-  score: number;
-  docName: string;
+  documentId?: string;
 }
 
 export interface Message {

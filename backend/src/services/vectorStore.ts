@@ -1,11 +1,11 @@
 import { Pinecone } from '@pinecone-database/pinecone';
 import { env } from '../config/env';
 
-const pc = new Pinecone({
+export const pc = new Pinecone({
   apiKey: env.PINECONE_API_KEY,
 });
 
-const index = pc.index(env.PINECONE_INDEX);
+export const index = pc.index(env.PINECONE_INDEX);
 
 export interface VectorMetadata extends Record<string, any> {
   documentId: string;
@@ -19,7 +19,9 @@ export async function upsertVectors(namespace: string, vectors: Array<{ id: stri
   const batchSize = 100;
   for (let i = 0; i < vectors.length; i += batchSize) {
     const batch = vectors.slice(i, i + batchSize);
-    await index.namespace(namespace).upsert(batch as any);
+    // Pinecone SDK v7 takes { records }; a bare array is rejected with
+    // "Must pass in at least 1 record to upsert" (it was hidden by a cast).
+    await index.namespace(namespace).upsert({ records: batch });
   }
 }
 
@@ -42,5 +44,5 @@ export async function deleteVectorsByDocumentId(namespace: string, documentId: s
   const ns = index.namespace(namespace);
   
   // deleteMany requires filter options
-  await ns.deleteMany({ filter: { documentId: { "$eq": documentId } } } as any);
+  await ns.deleteMany({ filter: { documentId: { "$eq": documentId } } });
 }

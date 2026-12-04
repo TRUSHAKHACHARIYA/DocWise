@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Document, DocStatus, UIDocument } from "@/types/document";
+import { docKind, type Document, type DocStatus, type UIDocument } from "@/types/document";
 
 interface DocumentStore {
   documents: UIDocument[];
@@ -22,6 +22,33 @@ const formatSize = (bytes: number) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function toUIDocument(d: any): UIDocument {
+  const source: UIDocument['source'] = typeof d.s3Key === 'string' && d.s3Key.startsWith('web/') ? 'web' : 'file';
+  return {
+    id: d.id,
+    name: d.name,
+    type: docKind({ mimeType: d.mimeType ?? '', source, name: d.name }),
+    size: formatSize(d.sizeBytes),
+    status: d.status,
+    uploadedAt: new Date(d.createdAt).toLocaleDateString(),
+    detailedStatus: d.detailedStatus,
+    progress: d.progress,
+    errorReason: d.errorReason,
+    retryCount: d.retryCount,
+    createdAt: d.createdAt,
+    sizeBytes: d.sizeBytes ?? 0,
+    mimeType: d.mimeType ?? '',
+    pageCount: d.pageCount ?? 0,
+    chunkCount: d.chunkCount ?? 0,
+    folderName: d.folder?.name ?? null,
+    source,
+    isOwner: d.isOwner !== false,
+    ownerName: d.ownerName,
+    workspaceName: d.folder?.workspace?.name ?? null,
+  };
+}
+
 export const useDocumentStore = create<DocumentStore>((set) => ({
   documents: [],
   isLoading: false,
@@ -29,34 +56,12 @@ export const useDocumentStore = create<DocumentStore>((set) => ({
 
   setDocuments: (docs) => 
     set({ 
-      documents: docs.map((d: any) => ({
-        id: d.id,
-        name: d.name,
-        type: d.mimeType.split('/').pop()?.toUpperCase() || 'FILE',
-        size: formatSize(d.sizeBytes),
-        status: d.status,
-        uploadedAt: new Date(d.createdAt).toLocaleDateString(),
-        detailedStatus: d.detailedStatus,
-        progress: d.progress,
-        errorReason: d.errorReason,
-        retryCount: d.retryCount,
-      }))
+      documents: docs.map(toUIDocument)
     }),
 
   addDocument: (d) => 
     set((state) => ({ 
-      documents: [{
-        id: d.id,
-        name: d.name,
-        type: d.mimeType.split('/').pop()?.toUpperCase() || 'FILE',
-        size: formatSize(d.sizeBytes),
-        status: d.status,
-        uploadedAt: new Date(d.createdAt).toLocaleDateString(),
-        detailedStatus: d.detailedStatus,
-        progress: d.progress,
-        errorReason: d.errorReason,
-        retryCount: d.retryCount,
-      }, ...state.documents] 
+      documents: [toUIDocument(d), ...state.documents] 
     })),
 
   removeDocument: (id) =>

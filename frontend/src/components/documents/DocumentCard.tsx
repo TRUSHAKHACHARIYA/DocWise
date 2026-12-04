@@ -15,6 +15,9 @@ interface Document {
   progress?: number;
   errorReason?: string;
   retryCount?: number;
+  isOwner?: boolean;
+  ownerName?: string;
+  workspaceName?: string | null;
 }
 
 interface DocumentCardProps {
@@ -22,9 +25,11 @@ interface DocumentCardProps {
   onDelete: (id: string) => void;
   isSelected?: boolean;
   onSelect?: (id: string) => void;
+  /** Opens the detail panel. */
+  onOpen?: (id: string) => void;
 }
 
-export default function DocumentCard({ document, onDelete, isSelected, onSelect }: DocumentCardProps) {
+export default function DocumentCard({ document, onDelete, isSelected, onSelect, onOpen }: DocumentCardProps) {
   const isReady = document.status === 'READY';
   const isProcessing = document.status === 'PROCESSING';
   const isFailed = document.status === 'FAILED';
@@ -55,24 +60,33 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect 
         </div>
         
         <div className="flex items-center gap-1">
-          <button 
+          {document.isOwner !== false && <button 
             onClick={() => onDelete(document.id)}
             className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
           >
             <Trash2 size={18} />
-          </button>
+          </button>}
         </div>
       </div>
 
       <div className="flex-1 min-w-0">
         <h4 className="font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate mb-1">
-          {document.name}
+          {onOpen ? (
+            <button type="button" onClick={() => onOpen(document.id)} className="max-w-full truncate text-left hover:underline" title="Show details">
+              {document.name}
+            </button>
+          ) : document.name}
         </h4>
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{document.type}</span>
           <span className="w-1 h-1 rounded-full bg-slate-300" />
           <span className="text-xs font-bold text-slate-400">{document.size}</span>
         </div>
+        {document.isOwner === false && (
+          <p className="mt-1 truncate text-[11px] font-semibold text-brand-600" title={document.workspaceName ? `In ${document.workspaceName}` : undefined}>
+            Shared by {document.ownerName ?? "a teammate"}{document.workspaceName ? ` · ${document.workspaceName}` : ""}
+          </p>
+        )}
         {isFailed && document.errorReason && (
           <p className="mt-2 text-[10px] font-bold text-red-500 uppercase tracking-tight line-clamp-1 bg-red-50 px-2 py-1 rounded-lg border border-red-100">
             {document.errorReason}

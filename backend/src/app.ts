@@ -10,6 +10,7 @@ import * as Sentry from "@sentry/node";
 import { z } from "zod";
 import { env } from "./config/env";
 import { prisma } from "./utils/prisma";
+import { verifyAccessToken } from "./utils/auth";
 import { authRoutes } from "./routes/auth";
 import { documentRoutes } from "./routes/documents";
 import { chatRoutes } from "./routes/chat";
@@ -20,6 +21,7 @@ import { adminRoutes } from "./routes/admin";
 import { apiKeyRoutes } from "./routes/apiKeys";
 import { feedbackRoutes } from "./routes/feedback";
 import { folderRoutes } from "./routes/folders";
+import { notificationRoutes } from "./routes/notifications";
 import { workspaceRoutes } from "./routes/workspaces";
 
 type HttpMetricEntry = {
@@ -137,10 +139,42 @@ export const buildApp = (opts = {}) => {
   app.register(apiKeyRoutes, { prefix: "/api/keys" });
   app.register(feedbackRoutes, { prefix: "/api/feedback" });
   app.register(folderRoutes, { prefix: "/api/folders" });
+  app.register(notificationRoutes, { prefix: "/api/notifications" });
   app.register(workspaceRoutes, { prefix: "/api/workspaces" });
 
   app.get("/", async () => {
     return { message: "DocWise API running" };
+  });
+
+  // Public switches the frontend needs before login (sign-up form, banner).
+  app.get("/api/settings/public", async () => {
+    const { getSettings } = await import("./services/systemSettings");
+    const s = await getSettings();
+    return { signupsEnabled: s.signupsEnabled, maintenanceMode: s.maintenanceMode, maintenanceMessage: s.maintenanceMode ? s.maintenanceMessage : null };
+  });
+
+  // Maintenance mode: everything except health checks, auth, public
+  // settings and payment webhooks answers 503 for non-admins.
+  app.addHook("onRequest", async (request, reply) => {
+    const path = request.url.split("?")[0];
+    if (!path.startsWith("/api/") || /^\/api\/(auth|settings\/public|webhooks)(\/|$)/.test(path)) return;
+    const { getSettings } = await import("./services/systemSettings");
+    let settings;
+    try {
+      settings = await getSettings();
+    } catch {
+      return; // never take the app down because settings couldn't be read
+    }
+    if (!settings.maintenanceMode) return;
+    const header = request.headers.authorization;
+    if (header?.startsWith("Bearer ") && !header.startsWith("Bearer dw_")) {
+      try {
+        if (verifyAccessToken(header.slice(7)).role === "ADMIN") return;
+      } catch {
+        // fall through: not a valid admin token
+      }
+    }
+    return reply.code(503).send({ error: settings.maintenanceMessage, code: "MAINTENANCE" });
   });
 
   app.get("/healthz", async () => {
@@ -155,6 +189,16 @@ export const buildApp = (opts = {}) => {
       app.log.error(error);
       return reply.code(503).send({ ok: false });
     }
+  });
+
+  // Deep checks of every external service (storage, vector index, AI, ...).
+  // Exercises real writes, so it is rate limited. ?llm=1 also asks the chat
+  // model for a one-word reply (uses a little quota).
+  app.get("/readyz/deep", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const { runDiagnostics } = await import("./services/diagnostics");
+    const includeLlm = (request.query as { llm?: string })?.llm === "1";
+    const result = await runDiagnostics({ includeLlm });
+    return reply.code(result.ok ? 200 : 503).send(result);
   });
 
   app.get("/metrics", async (_request, reply) => {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import api from "@/lib/api";
 import Link from "next/link";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -16,6 +17,11 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string }>({});
+  const [signupsClosed, setSignupsClosed] = useState(false);
+
+  useEffect(() => {
+    api.get("/settings/public").then(({ data }) => setSignupsClosed(data.signupsEnabled === false)).catch(() => {});
+  }, []);
 
   const validate = () => {
     const newErrors: { name?: string; email?: string; password?: string } = {};
@@ -62,6 +68,18 @@ export default function RegisterPage() {
             Didn't receive the email? Check your spam folder or contact support.
           </p>
         </div>
+      </div>
+    );
+  }
+
+  if (signupsClosed) {
+    return (
+      <div className="w-full text-center py-8">
+        <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Sign-ups are closed</h1>
+        <p className="text-slate-500 mb-8">We&apos;re not accepting new accounts right now. Please check back later.</p>
+        <Link href="/login" className="block">
+          <Button variant="outline" className="w-full">Already have an account? Log in</Button>
+        </Link>
       </div>
     );
   }

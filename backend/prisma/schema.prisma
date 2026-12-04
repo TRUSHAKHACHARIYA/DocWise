@@ -53,6 +53,11 @@ model User {
   verificationExpires DateTime?
   resetPasswordToken  String?   @unique
   resetPasswordExpires DateTime?
+  // Refresh tokens issued before this are rejected (sign-out everywhere on
+  // password change/reset).
+  passwordChangedAt   DateTime?
+  avatarKey           String?   // profile picture in object storage
+  notifyByEmail       Boolean   @default(false) // also email document ready/failed notifications
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
@@ -64,6 +69,31 @@ model User {
   feedbacks     Feedback[]
   workspaces    Workspace[]
   folders       Folder[]
+  notifications Notification[]
+  memberships   WorkspaceMember[] @relation("WorkspaceMemberships")
+}
+
+/// Admin-controlled switches (sign-ups, maintenance mode, ...).
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String    // DOCUMENT_READY | DOCUMENT_FAILED | ...
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model Document {
@@ -81,6 +111,7 @@ model Document {
   progress   Int       @default(0)
   errorReason String?
   retryCount  Int       @default(0)
+  summary     Json?     // cached DocumentSummary (cleared on re-process)
 
 
   createdAt  DateTime  @default(now())
@@ -226,8 +257,30 @@ model Workspace {
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   folders Folder[]
+  members WorkspaceMember[]
 
   @@index([userId])
+}
+
+/// A person invited to a workspace. The workspace owner (Workspace.userId)
+/// is not listed here. Invites are by email; userId is set on acceptance.
+model WorkspaceMember {
+  id          String    @id @default(uuid())
+  workspaceId String
+  email       String
+  userId      String?
+  role        String    @default("VIEWER") // EDITOR | VIEWER
+  status      String    @default("PENDING") // PENDING | ACTIVE
+  invitedById String
+  createdAt   DateTime  @default(now())
+  acceptedAt  DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User?     @relation("WorkspaceMemberships", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, email])
+  @@index([userId])
+  @@index([email])
 }
 
 model Folder {

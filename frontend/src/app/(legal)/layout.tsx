@@ -7,6 +7,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
           <Link href="/" className="text-lg font-bold">DocWise</Link>
           <nav className="flex gap-4 text-sm text-slate-500">
+            <Link href="/docs" className="hover:text-slate-900 dark:hover:text-white">API</Link>
             <Link href="/privacy" className="hover:text-slate-900 dark:hover:text-white">Privacy</Link>
             <Link href="/terms" className="hover:text-slate-900 dark:hover:text-white">Terms</Link>
           </nav>

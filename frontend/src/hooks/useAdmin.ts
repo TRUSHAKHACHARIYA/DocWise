@@ -11,12 +11,20 @@ export interface AdminStats {
   planDistribution: { plan: string; count: number }[];
 }
 
+export interface UserFilters {
+  role?: "" | "USER" | "ADMIN";
+  plan?: "" | "FREE" | "STARTER" | "PRO" | "ENTERPRISE";
+  verified?: "" | "true" | "false";
+  sort?: "newest" | "oldest" | "name" | "email";
+}
+
 export interface AdminUser {
   id: string;
   email: string;
   name: string;
   role: 'USER' | 'ADMIN';
   plan: 'FREE' | 'STARTER' | 'PRO' | 'ENTERPRISE';
+  verifiedAt?: string | null;
   createdAt: string;
   docCount: number;
   chatCount: number;
@@ -105,10 +113,12 @@ export function useAdmin() {
     }
   };
 
-  const fetchUsers = async (search = "", page = 1) => {
+  const fetchUsers = async (search = "", page = 1, filters: UserFilters = {}) => {
     setIsLoading(true);
     try {
-      const response = await api.get(`/admin/users?search=${encodeURIComponent(search)}&page=${page}`);
+      const params = new URLSearchParams({ search, page: String(page) });
+      Object.entries(filters).forEach(([k, v]) => { if (v) params.set(k, v); });
+      const response = await api.get(`/admin/users?${params.toString()}`);
       setUsers(response.data.users);
       setTotalUsers(response.data.total);
     } catch (err) {
@@ -131,23 +141,24 @@ export function useAdmin() {
     }
   };
 
-  const updateUser = async (id: string, data: Partial<AdminUser>) => {
+  const updateUser = async (id: string, data: { role?: AdminUser["role"]; plan?: AdminUser["plan"]; verified?: true }) => {
     try {
-      await api.patch(`/admin/users/${id}`, data);
-      toast.success("Success", "User updated successfully.");
-      setUsers(prev => prev.map(u => u.id === id ? { ...u, ...data } : u));
-    } catch (err) {
-      toast.error("Error", "Failed to update user.");
+      const response = await api.patch(`/admin/users/${id}`, data);
+      toast.success("User updated");
+      setUsers(prev => prev.map(u => u.id === id ? { ...u, ...response.data.user } : u));
+    } catch (err: any) {
+      toast.error("Could not update user", err.response?.data?.error || "Please try again.");
     }
   };
 
   const deleteUser = async (id: string) => {
     try {
       await api.delete(`/admin/users/${id}`);
-      toast.success("Success", "User deleted successfully.");
+      toast.success("User deleted");
       setUsers(prev => prev.filter(u => u.id !== id));
-    } catch (err) {
-      toast.error("Error", "Failed to delete user.");
+      setTotalUsers(t => Math.max(0, t - 1));
+    } catch (err: any) {
+      toast.error("Could not delete user", err.response?.data?.error || "Please try again.");
     }
   };
 

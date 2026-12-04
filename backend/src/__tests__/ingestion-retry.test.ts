@@ -28,6 +28,8 @@ vi.mock("../services/vectorStore", () => ({
   deleteVectorsByDocumentId: vi.fn(),
 }));
 
+vi.mock("../services/notifications", () => ({ notifyDocumentStatus: vi.fn() }));
+
 vi.mock("../utils/logger", () => ({
   logger: {
     info: vi.fn(),

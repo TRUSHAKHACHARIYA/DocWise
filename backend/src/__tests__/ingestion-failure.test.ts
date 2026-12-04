@@ -29,6 +29,8 @@ vi.mock("../services/vectorStore", () => ({
   deleteVectorsByDocumentId: vi.fn(),
 }));
 
+vi.mock("../services/notifications", () => ({ notifyDocumentStatus: vi.fn() }));
+
 vi.mock("../utils/logger", () => ({
   logger: {
     info: vi.fn(),
@@ -38,12 +40,11 @@ vi.mock("../utils/logger", () => ({
 }));
 
 describe("processTextIngestion", () => {
-  it("marks the document failed and rethrows ingestion errors", async () => {
+  it("rethrows ingestion errors and leaves the final status to the queue", async () => {
     await expect(processTextIngestion("user-1", "doc-1", "hello world")).rejects.toThrow("embedding failed");
 
-    expect(prisma.document.update).toHaveBeenCalledWith({
-      where: { id: "doc-1" },
-      data: { status: "FAILED" },
-    });
+    // The queue (processIngestionData) decides between "retrying" and FAILED,
+    // so the service itself must not mark the document FAILED early.
+    expect(prisma.document.update).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "FAILED" }) }));
   });
 });

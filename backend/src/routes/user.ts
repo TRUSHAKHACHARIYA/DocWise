@@ -1,14 +1,71 @@
+import { generateTokens } from '../utils/auth';
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import bcrypt from 'bcrypt';
 import { prisma } from '../utils/prisma';
 import { requireAuth } from '../middleware/auth';
-import { deleteFile } from '../services/fileStorage';
-import { deleteVectorsByDocumentId } from '../services/vectorStore';
+import { deleteFile, getAvatarUrl, uploadAvatar } from '../services/fileStorage';
+import { purgeUserFiles } from '../services/userCleanup';
+import multipart from '@fastify/multipart';
+import { validateUploadSignature } from '../utils/uploadSecurity';
 import { getEffectiveLimits, getUserStorageUsedBytes, isInTrial } from '../services/usage';
 
+const AVATAR_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
 export async function userRoutes(app: FastifyInstance) {
+  app.register(multipart, { limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
   app.addHook('preHandler', requireAuth);
+
+  // Notification preferences.
+  app.patch('/preferences', async (req, reply) => {
+    const { notifyByEmail } = z.object({ notifyByEmail: z.boolean() }).parse(req.body);
+    const user = await prisma.user.update({ where: { id: req.user!.id }, data: { notifyByEmail }, select: { notifyByEmail: true } });
+    return reply.send({ preferences: user });
+  });
+
+  // Upload or replace the profile picture.
+  app.post('/avatar', async (req, reply) => {
+    const file = await req.file();
+    if (!file) return reply.code(400).send({ error: 'No image uploaded' });
+    if (!AVATAR_TYPES.has(file.mimetype)) {
+      return reply.code(400).send({ error: 'Use a PNG, JPG or WebP image' });
+    }
+    let buffer: Buffer;
+    try {
+      buffer = await file.toBuffer();
+    } catch {
+      return reply.code(400).send({ error: 'Image must be 2 MB or smaller' });
+    }
+    if (file.file.truncated || buffer.length > AVATAR_MAX_BYTES) {
+      return reply.code(400).send({ error: 'Image must be 2 MB or smaller' });
+    }
+    if (!validateUploadSignature(buffer, file.mimetype)) {
+      return reply.code(400).send({ error: 'That file is not a valid image' });
+    }
+
+    const userId = req.user!.id;
+    const previous = await prisma.user.findUnique({ where: { id: userId }, select: { avatarKey: true } });
+    try {
+      const avatarKey = await uploadAvatar(buffer, file.mimetype, userId);
+      await prisma.user.update({ where: { id: userId }, data: { avatarKey } });
+      if (previous?.avatarKey) await deleteFile(previous.avatarKey).catch(() => {});
+      return reply.send({ avatarUrl: await getAvatarUrl(avatarKey) });
+    } catch (error) {
+      app.log.error(error);
+      return reply.code(500).send({ error: 'Could not save the image' });
+    }
+  });
+
+  app.delete('/avatar', async (req, reply) => {
+    const userId = req.user!.id;
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { avatarKey: true } });
+    if (user?.avatarKey) {
+      await prisma.user.update({ where: { id: userId }, data: { avatarKey: null } });
+      await deleteFile(user.avatarKey).catch(() => {});
+    }
+    return reply.send({ avatarUrl: null });
+  });
 
   // Get current user profile + usage
   app.get('/me', async (req, reply) => {
@@ -22,6 +79,8 @@ export async function userRoutes(app: FastifyInstance) {
         role: true,
         verifiedAt: true,
         trialEndsAt: true,
+        avatarKey: true,
+        notifyByEmail: true,
         subscription: true
       }
     });
@@ -47,6 +106,8 @@ export async function userRoutes(app: FastifyInstance) {
           role: user.role,
           verifiedAt: user.verifiedAt,
           trialEndsAt: user.trialEndsAt,
+          avatarUrl: await getAvatarUrl(user.avatarKey),
+          notifyByEmail: user.notifyByEmail,
           inTrial
       },
       usage: {
@@ -94,10 +155,21 @@ export async function userRoutes(app: FastifyInstance) {
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash }
+      data: { passwordHash, passwordChangedAt: new Date(Date.now() - 1000) }
     });
 
-    return reply.send({ message: 'Password updated successfully' });
+    // Other sessions end (their refresh tokens predate passwordChangedAt);
+    // keep this one signed in with a fresh refresh token.
+    const tokens = generateTokens(user.id, user.role);
+    reply.setCookie('refresh_token', tokens.refreshToken, {
+      path: '/api/auth/refresh',
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return reply.send({ message: 'Password updated successfully', accessToken: tokens.accessToken });
   });
 
   // Get API keys
@@ -135,21 +207,7 @@ export async function userRoutes(app: FastifyInstance) {
       return reply.code(401).send({ error: 'Invalid password' });
     }
 
-    const documents = await prisma.document.findMany({
-      where: { userId },
-      select: { id: true, s3Key: true },
-    });
-
-    await Promise.all(
-      documents.map(async (doc) => {
-        try {
-          await deleteFile(doc.s3Key);
-          await deleteVectorsByDocumentId(userId, doc.id);
-        } catch (error) {
-          req.log.warn({ error, documentId: doc.id }, 'Failed to clean up document during account deletion');
-        }
-      })
-    );
+    await purgeUserFiles(userId);
 
     await prisma.auditLog.create({
       data: {

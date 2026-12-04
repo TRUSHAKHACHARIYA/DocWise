@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, Search } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import NotificationBell from "@/components/dashboard/NotificationBell";
 
 export default function DashboardHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   const pathname = usePathname();
@@ -56,6 +57,7 @@ export default function DashboardHeader({ onMenuClick }: { onMenuClick?: () => v
           />
         </form>
         <ThemeToggle />
+        <NotificationBell />
       </div>
     </header>
   );

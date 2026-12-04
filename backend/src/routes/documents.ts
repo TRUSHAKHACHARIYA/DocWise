@@ -23,6 +23,10 @@ import { ingestionQueue } from '../services/queue';
 import { scrapeUrl } from '../services/scraper';
 import { deleteVectorsByDocumentId } from '../services/vectorStore';
 import { looksSuspiciousTextPayload, validateUploadMimeType, validateUploadSignature } from '../utils/uploadSecurity';
+import { checkQuestionLimit } from '../middleware/usageLimits';
+import { summarizeDocument, BriefingInputError } from '../services/briefing';
+import { accessibleDocumentWhere, canWriteFolder } from '../services/workspaceAccess';
+import { Prisma } from '@prisma/client';
 
 export async function documentRoutes(app: FastifyInstance) {
   app.register(multipart, {
@@ -75,7 +79,10 @@ export async function documentRoutes(app: FastifyInstance) {
       await ingestionQueue.add('process-file', {
         documentId: document.id,
         userId,
-        buffer: buffer, // BullMQ handles Buffer serialization
+        // The worker downloads the file from storage. Embedding the Buffer
+        // here broke processing: BullMQ serialises job data as JSON, so the
+        // worker received { type: 'Buffer', data: [...] } instead of bytes.
+        s3Key: key,
         mimetype: data.mimetype,
         filename: data.filename
       });
@@ -128,24 +135,38 @@ export async function documentRoutes(app: FastifyInstance) {
 
   app.get('/', async (req, reply) => {
     const userId = req.user!.id;
-    const { folderId, unfiled } = z.object({
+    const { folderId, unfiled, workspaceId, scope } = z.object({
       folderId: z.string().uuid().optional(),
       unfiled: z.enum(['true', 'false']).optional(),
+      workspaceId: z.string().uuid().optional(),
+      // "all" (default): own documents plus those shared through workspaces.
+      scope: z.enum(['all', 'own', 'shared']).optional().default('all'),
     }).parse(req.query);
+
+    const access: Prisma.DocumentWhereInput =
+      scope === 'own' ? { userId }
+      : scope === 'shared' ? { AND: [accessibleDocumentWhere(userId), { NOT: { userId } }] }
+      : accessibleDocumentWhere(userId);
 
     const documents = await prisma.document.findMany({
       where: {
-        userId,
-        ...(folderId ? { folderId } : {}),
-        ...(unfiled === 'true' ? { folderId: null } : {}),
+        AND: [
+          access,
+          folderId ? { folderId } : {},
+          unfiled === 'true' ? { folderId: null, userId } : {},
+          workspaceId ? { folder: { workspaceId } } : {},
+        ],
       },
       orderBy: { createdAt: 'desc' },
       include: {
-        folder: { select: { id: true, name: true } },
+        folder: { select: { id: true, name: true, workspace: { select: { id: true, name: true } } } },
+        user: { select: { name: true } },
       },
     });
 
-    return reply.send({ documents });
+    return reply.send({
+      documents: documents.map(({ user, ...d }) => ({ ...d, isOwner: d.userId === userId, ownerName: user.name, summary: undefined })),
+    });
   });
 
   app.patch('/:id/folder', async (req, reply) => {
@@ -160,11 +181,8 @@ export async function documentRoutes(app: FastifyInstance) {
       return reply.code(404).send({ error: 'Document not found' });
     }
 
-    if (folderId) {
-      const folder = await prisma.folder.findFirst({ where: { id: folderId, userId } });
-      if (!folder) {
-        return reply.code(404).send({ error: 'Folder not found' });
-      }
+    if (folderId && !(await canWriteFolder(userId, folderId))) {
+      return reply.code(404).send({ error: 'Folder not found' });
     }
 
     const updated = await prisma.document.update({
@@ -205,12 +223,102 @@ export async function documentRoutes(app: FastifyInstance) {
     }
   });
 
+  // Full details for the document panel.
+  app.get('/:id', async (req, reply) => {
+    const userId = req.user!.id;
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const document = await prisma.document.findFirst({
+      where: { AND: [{ id }, accessibleDocumentWhere(userId)] },
+      include: {
+        folder: { select: { id: true, name: true, workspace: { select: { id: true, name: true } } } },
+        user: { select: { name: true } },
+        _count: { select: { chatSessions: true } },
+      },
+    });
+    if (!document) {
+      return reply.code(404).send({ error: 'Document not found' });
+    }
+    return reply.send({ document });
+  });
+
+  // Run processing again for an uploaded file (e.g. after a failure caused
+  // by a since-fixed configuration problem). Web pages aren't stored, so
+  // they are re-added from their URL instead.
+  app.post('/:id/reprocess', async (req, reply) => {
+    const userId = req.user!.id;
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const document = await prisma.document.findFirst({ where: { id, userId } });
+    if (!document) {
+      return reply.code(404).send({ error: 'Document not found' });
+    }
+    if (!document.s3Key.startsWith('users/')) {
+      return reply.code(400).send({ error: 'Only uploaded files can be re-processed. Add the web page again instead.' });
+    }
+    if (document.status === 'PROCESSING') {
+      return reply.code(409).send({ error: 'This document is already being processed.' });
+    }
+
+    try {
+      await deleteVectorsByDocumentId(userId, document.id);
+      await prisma.chunk.deleteMany({ where: { documentId: document.id } });
+      const updated = await prisma.document.update({
+        where: { id: document.id },
+        data: { status: 'PROCESSING', progress: 0, detailedStatus: 'Queued for re-processing', errorReason: null, chunkCount: 0, summary: Prisma.DbNull },
+      });
+      await ingestionQueue.add('process-file', {
+        documentId: document.id,
+        userId,
+        s3Key: document.s3Key,
+        mimetype: document.mimeType,
+        filename: document.name,
+      });
+      return reply.send({ document: updated });
+    } catch (error) {
+      app.log.error(error);
+      return reply.code(500).send({ error: 'Could not start re-processing' });
+    }
+  });
+
+  // Cached summary, if one was generated.
+  app.get('/:id/summary', async (req, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const document = await prisma.document.findFirst({ where: { AND: [{ id }, accessibleDocumentWhere(req.user!.id)] }, select: { summary: true } });
+    if (!document) return reply.code(404).send({ error: 'Document not found' });
+    return reply.send({ summary: document.summary ?? null });
+  });
+
+  // Generate (or return the cached) cited summary. Generating counts as one
+  // question; returning a cached summary is free.
+  app.post('/:id/summary', async (req, reply) => {
+    const userId = req.user!.id;
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const { refresh } = z.object({ refresh: z.boolean().optional() }).parse(req.body ?? {});
+    const document = await prisma.document.findFirst({ where: { AND: [{ id }, accessibleDocumentWhere(userId)] }, select: { status: true, summary: true } });
+    if (!document) return reply.code(404).send({ error: 'Document not found' });
+    if (document.summary && !refresh) return reply.send({ summary: document.summary, cached: true });
+    if (document.status !== 'READY') return reply.code(409).send({ error: 'The document is not ready yet.' });
+
+    await checkQuestionLimit(req, reply);
+    if (reply.sent) return;
+
+    try {
+      const summary = await summarizeDocument(userId, id);
+      await prisma.document.update({ where: { id }, data: { summary: summary as unknown as Prisma.InputJsonValue } });
+      await incrementUsage(userId, 'questionsUsed');
+      return reply.send({ summary, cached: false });
+    } catch (error: any) {
+      app.log.error(error);
+      if (error instanceof BriefingInputError) return reply.code(400).send({ error: error.message });
+      return reply.code(502).send({ error: 'Could not generate a summary. Please try again.' });
+    }
+  });
+
   app.get('/:id/view', async (req, reply) => {
     const userId = req.user!.id;
     const { id } = req.params as { id: string };
 
     const document = await prisma.document.findFirst({
-      where: { id, userId }
+      where: { AND: [{ id }, accessibleDocumentWhere(userId)] }
     });
 
     if (!document) {

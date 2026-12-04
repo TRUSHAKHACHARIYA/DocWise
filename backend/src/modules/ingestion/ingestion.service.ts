@@ -1,3 +1,4 @@
+import { notifyDocumentStatus } from '../../services/notifications';
 import { prisma } from '../../utils/prisma';
 import { chunkText } from '../chunking/chunker.factory';
 import { embedChunks } from '../embeddings';
@@ -115,12 +116,11 @@ export async function processTextIngestion(
         data: { status: 'READY', chunkCount: 0, errorReason: null }
       });
     }
+    await notifyDocumentStatus(documentId, 'READY');
   } catch (error: any) {
+    // The queue decides whether this was the final attempt (FAILED) or a
+    // retry is coming (stays PROCESSING); see processIngestionData.
     logger.error(`Ingestion failed for document ${documentId}`, { error: error.message });
-    await prisma.document.update({
-      where: { id: documentId },
-      data: { status: 'FAILED' }
-    });
     throw error;
   }
 }

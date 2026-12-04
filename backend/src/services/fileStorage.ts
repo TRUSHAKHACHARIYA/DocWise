@@ -63,3 +63,29 @@ export const deleteFile = async (key: string): Promise<void> => {
 
   await s3Client.send(command);
 };
+
+/** Read a stored file back (used by the ingestion worker). */
+export const downloadFile = async (key: string): Promise<Buffer> => {
+  const res = await s3Client.send(new GetObjectCommand({ Bucket: env.S3_BUCKET_NAME, Key: key }));
+  if (!res.Body) throw new Error(`Stored file is empty: ${key}`);
+  return Buffer.from(await res.Body.transformToByteArray());
+};
+
+/** Temporary link to a user's profile picture, or null if they have none. */
+export const getAvatarUrl = async (avatarKey: string | null | undefined): Promise<string | null> => {
+  if (!avatarKey) return null;
+  try {
+    return await getFileUrl(avatarKey);
+  } catch {
+    return null;
+  }
+};
+
+export const uploadAvatar = async (buffer: Buffer, mimetype: string, userId: string): Promise<string> => {
+  const ext = mimetype === 'image/png' ? 'png' : mimetype === 'image/webp' ? 'webp' : 'jpg';
+  const key = `avatars/${userId}/${crypto.randomBytes(8).toString('hex')}.${ext}`;
+  await s3Client.send(new PutObjectCommand({
+    Bucket: env.S3_BUCKET_NAME, Key: key, Body: buffer, ContentType: mimetype, CacheControl: 'private, max-age=3600',
+  }));
+  return key;
+};

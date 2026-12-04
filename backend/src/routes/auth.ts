@@ -1,9 +1,11 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../utils/prisma';
-import { hashPassword, comparePassword, generateTokens, verifyRefreshToken } from '../utils/auth';
+import { hashPassword, comparePassword, generateTokens, verifyRefreshToken, issuedBeforePasswordChange } from '../utils/auth';
 import { v4 as uuidv4 } from 'uuid';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/email';
+import { getAvatarUrl } from '../services/fileStorage';
+import { getSettings } from '../services/systemSettings';
 import { logAudit } from '../services/audit';
 import { getTrialEndDate } from '../services/usage';
 
@@ -46,6 +48,9 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post('/register', async (req, reply) => {
     try {
+      if (!(await getSettings()).signupsEnabled) {
+        return reply.code(403).send({ error: 'Sign-ups are currently closed.', code: 'SIGNUPS_CLOSED' });
+      }
       const { email, password, name } = registerSchema.parse(req.body);
 
       const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -128,8 +133,10 @@ export async function authRoutes(app: FastifyInstance) {
           email: user.email,
           name: user.name,
           plan: user.plan,
+          role: user.role,
           verified: !!user.verifiedAt,
           verifiedAt: user.verifiedAt,
+          avatarUrl: await getAvatarUrl(user.avatarKey),
         },
         accessToken: tokens.accessToken,
         csrfToken: reply.generateCsrf(),
@@ -161,6 +168,10 @@ export async function authRoutes(app: FastifyInstance) {
 
       if (!user) {
         return reply.code(401).send({ error: 'Invalid token' });
+      }
+
+      if (issuedBeforePasswordChange(decoded.iat, user.passwordChangedAt)) {
+        return reply.code(401).send({ error: 'Session ended because the password was changed. Please sign in again.' });
       }
 
       const tokens = generateTokens(user.id, user.role);
@@ -218,7 +229,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       return reply.send({
         message: 'Email verified successfully',
-        user: { id: user.id, email: user.email, name: user.name, plan: user.plan, verifiedAt: updatedUser.verifiedAt },
+        user: { id: user.id, email: user.email, name: user.name, plan: user.plan, role: user.role, verifiedAt: updatedUser.verifiedAt, avatarUrl: await getAvatarUrl(user.avatarKey) },
         accessToken: tokens.accessToken,
         csrfToken: reply.generateCsrf(),
       });
@@ -291,7 +302,13 @@ export async function authRoutes(app: FastifyInstance) {
         data: { resetPasswordToken, resetPasswordExpires },
       });
 
-      await sendPasswordResetEmail(user.email, user.name, resetPasswordToken);
+      // Answer the same way whether or not the email could be sent, so the
+      // response never reveals which addresses have accounts.
+      try {
+        await sendPasswordResetEmail(user.email, user.name, resetPasswordToken);
+      } catch (emailError) {
+        app.log.error({ err: emailError }, 'Failed to send password reset email');
+      }
       await logAudit(user.id, 'PASSWORD_RESET_REQUESTED', 'User', user.id);
 
       return reply.send({ message: 'If an account exists with that email, a reset link has been sent.' });
@@ -325,6 +342,7 @@ export async function authRoutes(app: FastifyInstance) {
           passwordHash,
           resetPasswordToken: null,
           resetPasswordExpires: null,
+          passwordChangedAt: new Date(),
         },
       });
 

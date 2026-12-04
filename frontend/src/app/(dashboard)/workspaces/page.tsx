@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FolderOpen, Plus, Trash2, Pencil, Layers } from "lucide-react";
+import { FolderOpen, Plus, Trash2, Pencil, Layers, Users } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import Skeleton from "@/components/ui/Skeleton";
 import { useWorkspaces } from "@/hooks/useWorkspaces";
+import { useAuth } from "@/hooks/useAuth";
+import MembersModal from "@/components/workspaces/MembersModal";
+import InvitationsPanel from "@/components/workspaces/InvitationsPanel";
 import { useFolders } from "@/hooks/useFolders";
 import type { Workspace } from "@/types/workspace";
 
@@ -20,6 +23,8 @@ export default function WorkspacesPage() {
   const [workspaceDescription, setWorkspaceDescription] = useState("");
   const [folderName, setFolderName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [membersFor, setMembersFor] = useState<Workspace | null>(null);
+  const { user } = useAuth();
 
   useEffect(() => {
     loadWorkspaces();
@@ -86,7 +91,7 @@ export default function WorkspacesPage() {
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--ink)]">Workspaces</h1>
           <p className="mt-2 max-w-2xl text-sm text-[var(--ink-muted)]">
-            Organize document libraries into workspaces and folders. Use folders on the Documents page to filter and move files.
+            Organize document libraries into workspaces and folders, and share a workspace with your team. Documents in a shared workspace&apos;s folders are visible to its members.
           </p>
         </div>
         <Button onClick={openCreateWorkspace} className="gap-2">
@@ -94,6 +99,8 @@ export default function WorkspacesPage() {
           New workspace
         </Button>
       </div>
+
+      <InvitationsPanel onAccepted={loadWorkspaces} />
 
       {isLoading && workspaces.length === 0 ? (
         <div className="grid gap-4 md:grid-cols-2">
@@ -127,10 +134,21 @@ export default function WorkspacesPage() {
                     <p className="mt-1 text-sm text-[var(--ink-muted)]">{workspace.description}</p>
                   )}
                   <p className="mt-2 text-[10px] font-black uppercase tracking-widest text-[var(--ink-faint)]">
-                    {workspace.folders?.length ?? workspace._count?.folders ?? 0} folders
+                    {(() => { const n = workspace.folders?.length ?? workspace._count?.folders ?? 0; return `${n} ${n === 1 ? "folder" : "folders"}`; })()} · {workspace.memberCount ?? 1} {(workspace.memberCount ?? 1) === 1 ? "person" : "people"}
+                    {workspace.role && workspace.role !== "OWNER" && <> · Shared by {workspace.owner?.name} · You&apos;re {workspace.role === "EDITOR" ? "an editor" : "a viewer"}</>}
                   </p>
                 </div>
                 <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setMembersFor(workspace)}
+                    className="rounded-lg p-2 text-[var(--ink-faint)] hover:bg-[var(--cream)] hover:text-[var(--ink)]"
+                    aria-label={`Members of ${workspace.name}`}
+                    title={workspace.role === "OWNER" ? "Share and manage members" : "Members"}
+                  >
+                    <Users size={16} />
+                  </button>
+                  {workspace.role === "OWNER" && (<>
                   <button
                     type="button"
                     onClick={() => openEditWorkspace(workspace)}
@@ -147,6 +165,7 @@ export default function WorkspacesPage() {
                   >
                     <Trash2 size={16} />
                   </button>
+                  </>)}
                 </div>
               </div>
 
@@ -164,28 +183,32 @@ export default function WorkspacesPage() {
                       <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--ink-faint)]">
                         {folder._count?.documents ?? 0} docs
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteFolder(folder.id, folder.name)}
-                        className="text-[var(--ink-faint)] hover:text-red-600"
-                        aria-label={`Delete folder ${folder.name}`}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      {(workspace.role === "OWNER" || folder.userId === user?.id) && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteFolder(folder.id, folder.name)}
+                          className="text-[var(--ink-faint)] hover:text-red-600"
+                          aria-label={`Delete folder ${folder.name}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-4 gap-2"
-                onClick={() => setFolderModal({ workspaceId: workspace.id, workspaceName: workspace.name })}
-              >
-                <Plus size={14} />
-                Add folder
-              </Button>
+              {(workspace.role === "OWNER" || workspace.role === "EDITOR") && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4 gap-2"
+                  onClick={() => setFolderModal({ workspaceId: workspace.id, workspaceName: workspace.name })}
+                >
+                  <Plus size={14} />
+                  Add folder
+                </Button>
+              )}
             </div>
           ))}
         </div>
@@ -221,6 +244,7 @@ export default function WorkspacesPage() {
       >
         <Input label="Folder name" value={folderName} onChange={(e) => setFolderName(e.target.value)} placeholder="e.g. MSAs" />
       </Modal>
+      <MembersModal workspace={membersFor} currentUserId={user?.id} onClose={() => setMembersFor(null)} onChanged={loadWorkspaces} />
     </div>
   );
 }
