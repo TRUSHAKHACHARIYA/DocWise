@@ -102,10 +102,17 @@ export const checks = {
   }),
 
   email: async (): Promise<CheckResult> => {
-    const configured = Boolean(process.env.SMTP_HOST || env.RESEND_API_KEY);
-    return configured
-      ? { ok: true, ms: 0, detail: process.env.SMTP_HOST ? 'SMTP' : `Resend API, from "${env.EMAIL_FROM}"` }
-      : { ok: false, ms: 0, error: 'Neither RESEND_API_KEY nor SMTP_HOST is set; verification emails cannot be sent' };
+    if (process.env.SMTP_HOST) return { ok: true, ms: 0, detail: 'SMTP' };
+    if (env.BREVO_API_KEY) return { ok: true, ms: 0, detail: `Brevo API, from "${env.EMAIL_FROM}"` };
+    if (env.RESEND_API_KEY) {
+      // Resend's shared test sender only delivers to the Resend account owner,
+      // so every other new user would never get their verification email.
+      if (/@resend\.dev>?\s*$/i.test(env.EMAIL_FROM)) {
+        return { ok: false, ms: 0, error: `Resend's test sender (${env.EMAIL_FROM}) only delivers to your own Resend address; other users can't verify. Set BREVO_API_KEY or verify a domain in Resend.` };
+      }
+      return { ok: true, ms: 0, detail: `Resend API, from "${env.EMAIL_FROM}"` };
+    }
+    return { ok: false, ms: 0, error: 'None of SMTP_HOST, BREVO_API_KEY or RESEND_API_KEY is set; verification emails cannot be sent' };
   },
 };
 

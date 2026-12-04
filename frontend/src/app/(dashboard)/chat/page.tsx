@@ -29,7 +29,7 @@ import ChatInput from "@/components/chat/ChatInput";
 import MessageBubble from "@/components/chat/MessageBubble";
 import CitationPanel from "@/components/chat/CitationPanel";
 import { Source } from "@/components/chat/SourceCard";
-import { SUGGESTED_PROMPTS } from "@/lib/onboarding";
+import { suggestedPromptsFor } from "@/lib/onboarding";
 
 // pdf.js is ~2MB; only load it once a source is actually opened.
 const PDFViewer = dynamic(() => import("@/components/chat/PDFViewer"), { ssr: false });
@@ -532,7 +532,7 @@ export default function ChatPage() {
               <ChatInput 
                 onSend={sendMessage} 
                 isLoading={isStreaming}
-                suggestedPrompts={showSuggestedPrompts ? SUGGESTED_PROMPTS : undefined}
+                suggestedPrompts={showSuggestedPrompts ? suggestedPromptsFor(documents.filter((d) => selectedDocIds.includes(d.id)).map((d) => d.name)) : undefined}
               />
             </div>
           </>

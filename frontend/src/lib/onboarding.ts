@@ -14,12 +14,28 @@ export const SAMPLE_DOCUMENTS: SampleDocumentDef[] = [
   },
 ];
 
-export const SUGGESTED_PROMPTS = [
+// Questions that fit the bundled sample documents only.
+export const SAMPLE_PROMPTS = [
   "What termination notice is required to exit the agreement early?",
   "What early termination fee applies under Exhibit B?",
   "Summarize vendor security obligations from the policy.",
   "How quickly must security incidents be reported?",
 ];
+
+// Questions that make sense for any document.
+export const GENERIC_PROMPTS = [
+  "Summarize the key points of this document.",
+  "What dates, deadlines or notice periods are mentioned?",
+  "What amounts, fees or payment terms are listed?",
+  "What obligations or risks should I know about?",
+];
+
+const SAMPLE_FILENAMES = new Set(SAMPLE_DOCUMENTS.map((s) => s.filename));
+
+/** Sample-specific prompts only when every selected document is a sample. */
+export function suggestedPromptsFor(selectedNames: string[]): string[] {
+  return selectedNames.length > 0 && selectedNames.every((n) => SAMPLE_FILENAMES.has(n)) ? SAMPLE_PROMPTS : GENERIC_PROMPTS;
+}
 
 export async function fetchSampleFile(sample: SampleDocumentDef): Promise<File> {
   const response = await fetch(sample.path);
