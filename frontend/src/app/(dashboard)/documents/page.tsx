@@ -202,9 +202,9 @@ export default function DocumentsPage() {
       {/* Toolbar */}
       <div className="flex flex-col gap-4">
         {selectedIds.length > 0 && (
-          <div className="animate-slide-up flex items-center justify-between rounded-lg border border-[rgba(48,100,232,0.16)] bg-[var(--cream)] p-4">
+          <div className="animate-slide-up flex items-center justify-between rounded-lg border border-[rgba(11,122,97,0.16)] bg-[var(--cream)] p-4">
             <div className="flex items-center gap-3">
-              <span className="rounded-lg border border-[rgba(48,100,232,0.16)] bg-[var(--warm-white)] px-3 py-1 text-sm font-semibold text-[var(--rust-dark)] shadow-sm">
+              <span className="rounded-lg border border-[rgba(11,122,97,0.16)] bg-[var(--warm-white)] px-3 py-1 text-sm font-semibold text-[var(--rust-dark)] shadow-sm">
                 {selectedIds.length} Selected
               </span>
               <button 
@@ -254,7 +254,7 @@ export default function DocumentsPage() {
               placeholder="Search your documents..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-[rgba(48,100,232,0.12)] bg-[var(--cream)] px-4 py-2 pl-10 text-sm font-bold text-[var(--ink)] outline-none transition-all focus:ring-2 focus:ring-brand-500/20"
+              className="w-full rounded-xl border border-[rgba(11,122,97,0.12)] bg-[var(--cream)] px-4 py-2 pl-10 text-sm font-bold text-[var(--ink)] outline-none transition-all focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
           

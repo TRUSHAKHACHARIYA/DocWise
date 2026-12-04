@@ -187,7 +187,7 @@ export default function SettingsPage() {
                 className={cn(
                   "w-full flex items-center gap-4 px-5 py-4 rounded-xl text-sm font-bold transition-all group",
                   activeTab === tab.id 
-                    ? "bg-[var(--rust-light)] shadow-xl shadow-[rgba(48,100,232,0.12)] text-[var(--ink)]" 
+                    ? "bg-[var(--rust-light)] shadow-xl shadow-[rgba(11,122,97,0.12)] text-[var(--ink)]" 
                     : "text-[var(--slate)] hover:bg-white hover:text-[var(--ink)] hover:shadow-sm"
                 )}
               >
@@ -379,8 +379,8 @@ export default function SettingsPage() {
 
           {activeTab === 'api' && (
             <div className="space-y-8 animate-fade-in">
-              <div className="flex flex-col items-center rounded-xl border border-[rgba(48,100,232,0.16)] bg-[var(--cite-light)] p-10 text-center text-[var(--ink)]">
-                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-lg bg-[rgba(48,100,232,0.14)] text-[var(--rust-dark)]">
+              <div className="flex flex-col items-center rounded-xl border border-[rgba(11,122,97,0.16)] bg-[var(--cite-light)] p-10 text-center text-[var(--ink)]">
+                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-lg bg-[rgba(11,122,97,0.14)] text-[var(--rust-dark)]">
                     <Shield size={32} />
                 </div>
                 <h4 className="mb-2 text-xl font-semibold tracking-tight">Advanced API Access</h4>
@@ -400,7 +400,7 @@ export default function SettingsPage() {
                     </Link>
                   </div>
                 ) : (
-                  <div className="flex w-full items-center gap-4 rounded-lg border border-[rgba(48,100,232,0.16)] bg-[rgba(255,255,255,0.72)] p-4">
+                  <div className="flex w-full items-center gap-4 rounded-lg border border-[rgba(11,122,97,0.16)] bg-[rgba(255,255,255,0.72)] p-4">
                     <Key size={20} className="text-[var(--rust-dark)]" />
                     <span className="flex-1 text-left text-xs font-bold text-[var(--ink-muted)]">Upgrade to <span className="text-[var(--ink)]">Pro</span> to unlock API capabilities.</span>
                     <Link href="/billing">

@@ -31,7 +31,7 @@ function Marker({
         "mx-0.5 inline-flex h-[1.35em] min-w-[1.35em] -translate-y-[0.1em] items-center justify-center rounded-[4px] px-1 align-middle font-sans text-[0.7em] font-semibold tabular-nums transition-colors",
         active
           ? "bg-[var(--cite)] text-white"
-          : "bg-[var(--cite-light)] text-[var(--cite-dark)] hover:bg-[#d5e1fb]"
+          : "bg-[var(--cite-light)] text-[var(--cite-dark)] hover:bg-[#cdeee2]"
       )}
     >
       {id}

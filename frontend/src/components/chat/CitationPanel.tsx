@@ -86,7 +86,7 @@ export default function CitationPanel({
                     "w-full rounded-lg border p-3 text-left transition-all",
                     isActive
                       ? "border-[var(--rust)] bg-[var(--rust-light)] shadow-sm"
-                      : "border-[rgba(22,32,58,0.08)] bg-[var(--cream)] hover:border-[rgba(48,100,232,0.25)] hover:bg-white"
+                      : "border-[rgba(22,32,58,0.08)] bg-[var(--cream)] hover:border-[rgba(11,122,97,0.25)] hover:bg-white"
                   )}
                 >
                   <div className="flex items-center gap-2">
