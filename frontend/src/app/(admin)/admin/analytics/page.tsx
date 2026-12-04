@@ -26,8 +26,8 @@ import {
 
 const PLAN_COLORS: Record<string, string> = {
   FREE: "#94a3b8",
-  STARTER: "#9eadee",
-  PRO: "#2e46c9",
+  STARTER: "#8fd2bb",
+  PRO: "#0b7a61",
   ENTERPRISE: "#16203a",
 };
 
@@ -124,8 +124,8 @@ export default function AdminAnalyticsPage() {
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorMessages" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2e46c9" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#2e46c9" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#0b7a61" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#0b7a61" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -147,7 +147,7 @@ export default function AdminAnalyticsPage() {
                   <Area
                     type="monotone"
                     dataKey="messages"
-                    stroke="#2e46c9"
+                    stroke="#0b7a61"
                     strokeWidth={4}
                     fillOpacity={1}
                     fill="url(#colorMessages)"

@@ -215,7 +215,7 @@ export default function BillingPage() {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-[rgba(46,70,201,0.16)] bg-[var(--cite-light)] p-6 text-[var(--ink)] shadow-xl shadow-[rgba(46,70,201,0.12)]">
+        <div className="flex flex-col justify-between rounded-xl border border-[rgba(11,122,97,0.16)] bg-[var(--cite-light)] p-6 text-[var(--ink)] shadow-xl shadow-[rgba(11,122,97,0.12)]">
           <div className="flex justify-between items-start">
             <p className="text-xs font-bold text-[var(--ink-muted)]">Current Plan</p>
             <Zap size={20} className="fill-[var(--rust)] text-[var(--rust)]" />
@@ -281,7 +281,7 @@ export default function BillingPage() {
         })}
       </div>
 
-      <div className="relative overflow-hidden rounded-xl border border-[rgba(46,70,201,0.16)] bg-[var(--cite-light)] p-12 text-[var(--ink)]">
+      <div className="relative overflow-hidden rounded-xl border border-[rgba(11,122,97,0.16)] bg-[var(--cite-light)] p-12 text-[var(--ink)]">
         <div className="absolute top-0 right-0 p-8 opacity-[0.08] text-[var(--rust-dark)]">
           <CreditCard size={200} />
         </div>
