@@ -105,11 +105,11 @@ export default function WorkspacesPage() {
       {isLoading && workspaces.length === 0 ? (
         <div className="grid gap-4 md:grid-cols-2">
           {[1, 2].map((i) => (
-            <Skeleton key={i} className="h-48 rounded-[2rem]" />
+            <Skeleton key={i} className="h-48 rounded-xl" />
           ))}
         </div>
       ) : workspaces.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-[rgba(26,24,20,0.12)] bg-[var(--cream)] p-16 text-center">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[rgba(22,32,58,0.12)] bg-[var(--cream)] p-16 text-center">
           <Layers className="mb-4 h-10 w-10 text-[var(--ink-faint)]" />
           <p className="font-bold text-[var(--ink)]">No workspaces yet</p>
           <p className="mt-2 max-w-sm text-sm text-[var(--ink-muted)]">
@@ -125,7 +125,7 @@ export default function WorkspacesPage() {
           {workspaces.map((workspace) => (
             <div
               key={workspace.id}
-              className="rounded-[2rem] border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-6"
+              className="rounded-xl border border-[rgba(22,32,58,0.10)] bg-[var(--warm-white)] p-6"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -133,7 +133,7 @@ export default function WorkspacesPage() {
                   {workspace.description && (
                     <p className="mt-1 text-sm text-[var(--ink-muted)]">{workspace.description}</p>
                   )}
-                  <p className="mt-2 text-[10px] font-black uppercase tracking-widest text-[var(--ink-faint)]">
+                  <p className="mt-2 text-[10px] font-semibold text-[var(--ink-faint)]">
                     {(() => { const n = workspace.folders?.length ?? workspace._count?.folders ?? 0; return `${n} ${n === 1 ? "folder" : "folders"}`; })()} · {workspace.memberCount ?? 1} {(workspace.memberCount ?? 1) === 1 ? "person" : "people"}
                     {workspace.role && workspace.role !== "OWNER" && <> · Shared by {workspace.owner?.name} · You&apos;re {workspace.role === "EDITOR" ? "an editor" : "a viewer"}</>}
                   </p>
@@ -173,14 +173,14 @@ export default function WorkspacesPage() {
                 {(workspace.folders || []).map((folder) => (
                   <div
                     key={folder.id}
-                    className="flex items-center justify-between rounded-xl border border-[rgba(26,24,20,0.08)] bg-[var(--cream)] px-4 py-3"
+                    className="flex items-center justify-between rounded-xl border border-[rgba(22,32,58,0.08)] bg-[var(--cream)] px-4 py-3"
                   >
                     <div className="flex items-center gap-2">
                       <FolderOpen size={16} className="text-brand-600" />
                       <span className="text-sm font-semibold text-[var(--ink)]">{folder.name}</span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--ink-faint)]">
+                      <span className="text-[10px] font-bold text-[var(--ink-faint)]">
                         {folder._count?.documents ?? 0} docs
                       </span>
                       {(workspace.role === "OWNER" || folder.userId === user?.id) && (

@@ -2,31 +2,43 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard,
+  FolderOpen,
+  GitCompare,
   Files,
+  LayoutDashboard,
+  LogOut,
   MessageSquare,
   Settings,
-  LogOut,
-  Sparkles,
   Zap,
-  GitCompare,
-  FolderOpen,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUsage } from "@/hooks/useUsage";
 import { cn } from "@/lib/utils";
 import Avatar from "@/components/ui/Avatar";
+import { Progress } from "@/components/shadcn/progress";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/shadcn/dropdown-menu";
 
-const navItems = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+// A slim icon rail: the three things people come to do, then the extras.
+// Account actions (usage, billing, settings, sign out) live in the avatar menu.
+const primaryNav = [
+  { name: "Home", href: "/dashboard", icon: LayoutDashboard },
   { name: "Documents", href: "/documents", icon: Files },
-  { name: "Chat", href: "/chat", icon: MessageSquare },
-  { name: "Compare", href: "/compare", icon: GitCompare },
-  { name: "Workspaces", href: "/workspaces", icon: FolderOpen },
-  { name: "Billing", href: "/billing", icon: Zap },
-  { name: "Settings", href: "/settings", icon: Settings },
+  { name: "Ask", href: "/chat", icon: MessageSquare },
+];
+
+const secondaryNav = [
+  { name: "Compare", label: "Compare documents", href: "/compare", icon: GitCompare },
+  { name: "Spaces", label: "Workspaces", href: "/workspaces", icon: FolderOpen },
 ];
 
 interface SidebarProps {
@@ -37,6 +49,7 @@ interface SidebarProps {
 
 export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { logout, user } = useAuth();
   const { usage, questionPercentage } = useUsage();
 
@@ -46,91 +59,117 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
+  const renderItem = (item: { name: string; label?: string; href: string; icon: typeof Files }) => {
+    const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    const Icon = item.icon;
+    return (
+      <Tooltip key={item.href}>
+        <TooltipTrigger asChild>
+          <Link
+            href={item.href}
+            aria-current={isActive ? "page" : undefined}
+            aria-label={item.label ?? item.name}
+            className={cn(
+              "group flex w-full flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors",
+              isActive ? "text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-9 w-11 items-center justify-center rounded-lg transition-colors",
+                isActive ? "bg-[var(--cite-light)] text-[var(--cite-dark)]" : "group-hover:bg-[var(--paper)]"
+              )}
+            >
+              <Icon size={19} strokeWidth={isActive ? 2 : 1.75} />
+            </span>
+            {item.name}
+          </Link>
+        </TooltipTrigger>
+        {item.label && <TooltipContent side="right">{item.label}</TooltipContent>}
+      </Tooltip>
+    );
+  };
+
+  const isFree = user?.plan === "FREE" || !user?.plan;
+
   return (
     <>
-    {mobileOpen && (
-      <div
-        className="fixed inset-0 z-[60] bg-black/40 lg:hidden"
-        onClick={onMobileClose}
-        aria-hidden="true"
-      />
-    )}
-    <aside
-      className={cn(
-        "h-screen w-60 shrink-0 flex-col border-r border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] lg:flex",
-        mobileOpen ? "fixed inset-y-0 left-0 z-[70] flex" : "hidden"
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[60] bg-black/40 lg:hidden" onClick={onMobileClose} aria-hidden="true" />
       )}
-    >
-      <Link href="/dashboard" className="flex items-center gap-3 border-b border-[rgba(26,24,20,0.10)] px-5 py-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ink)] text-[var(--cream)]">
-          <Sparkles size={16} />
-        </div>
-        <span className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">DocWise</span>
-      </Link>
-
-      <nav className="flex-1 px-3 py-4">
-        <div className="mb-3 px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--ink-faint)]">Main</div>
-        <div className="space-y-1">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-[var(--rust-light)] text-[var(--rust-dark)]"
-                    : "text-[var(--ink-muted)] hover:bg-[rgba(26,24,20,0.05)] hover:text-[var(--ink)]"
-                )}
-              >
-                <Icon size={18} className={cn(isActive ? "text-[var(--rust)]" : "text-[var(--ink-faint)]")} />
-                <span>{item.name}</span>
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="mt-8 rounded-2xl border border-[rgba(26,24,20,0.10)] bg-[var(--cream)] p-4">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--ink-faint)]">Monthly questions</span>
-            <span className="text-xs font-bold text-[var(--ink)]">{questionPercentage}%</span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[rgba(26,24,20,0.10)]">
-            <div className="h-full rounded-full bg-brand-500" style={{ width: `${questionPercentage}%` }} />
-          </div>
-          <p className="mt-2 text-xs font-bold text-[var(--ink-muted)]">
-            {usage?.questionsUsed || 0} / {usage?.questionsLimit || 20} questions
-          </p>
-          {(user?.plan === "FREE" || !user?.plan) && (
-            <Link href="/billing" className="mt-3 block">
-              <button className="w-full rounded-xl border border-[rgba(26,24,20,0.12)] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--rust-dark)] transition-colors hover:bg-[var(--rust-light)]">
-                Upgrade to Pro
-              </button>
-            </Link>
-          )}
-        </div>
-      </nav>
-
-      <div className="border-t border-[rgba(26,24,20,0.10)] px-4 py-4">
-        <div className="mb-3 flex items-center gap-3 rounded-xl px-2 py-2">
-          <Avatar name={user?.name} src={user?.avatarUrl} className="h-9 w-9 shrink-0 rounded-full bg-[var(--rust-light)] text-[var(--rust)]" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[var(--ink)]">{user?.name || "User"}</p>
-            <p className="truncate text-xs text-[var(--ink-faint)]">{user?.email || "user@example.com"}</p>
-          </div>
-        </div>
-        <button
-          onClick={logout}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:bg-[rgba(26,24,20,0.05)] hover:text-[var(--rust-dark)]"
+      <aside
+        aria-label="Main navigation"
+        className={cn(
+          "h-screen w-[84px] shrink-0 flex-col items-center border-r border-[var(--rule)] bg-white lg:flex",
+          mobileOpen ? "fixed inset-y-0 left-0 z-[70] flex" : "hidden"
+        )}
+      >
+        <Link
+          href="/dashboard"
+          aria-label="DocWise home"
+          className="flex h-16 w-full shrink-0 items-center justify-center border-b border-[var(--rule)]"
         >
-          <LogOut size={18} />
-          Sign out
-        </button>
-      </div>
-    </aside>
+          {/* The DocWise mark: a page with a highlighted line. */}
+          <span aria-hidden="true" className="relative flex h-8 w-7 items-end rounded-[4px] border-[1.5px] border-[var(--ink)]">
+            <span className="mb-2 ml-1 h-2 w-4 rounded-[1px] bg-[var(--highlight)]" />
+          </span>
+        </Link>
+
+        <nav className="flex w-full flex-1 flex-col items-center gap-1 px-2 py-3">
+          {primaryNav.map(renderItem)}
+          <div className="my-2 h-px w-8 bg-[var(--rule)]" />
+          {secondaryNav.map(renderItem)}
+        </nav>
+
+        <div className="flex w-full flex-col items-center px-2 pb-4">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="Account menu"
+                className="rounded-full p-0.5 outline-none ring-[var(--cite)] transition-shadow hover:ring-2 focus-visible:ring-2"
+              >
+                <Avatar
+                  name={user?.name}
+                  src={user?.avatarUrl}
+                  className="h-9 w-9 rounded-full bg-[var(--cite-light)] text-[var(--cite-dark)]"
+                />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="right" align="end" sideOffset={12} className="w-64">
+              <DropdownMenuLabel>
+                <p className="truncate font-semibold">{user?.name || "Your account"}</p>
+                <p className="truncate text-xs font-normal text-muted-foreground">{user?.email}</p>
+              </DropdownMenuLabel>
+
+              <div className="mx-2 mb-2 mt-1 rounded-md bg-[var(--paper)] p-3">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Questions this month</span>
+                  <span className="font-medium tabular-nums">
+                    {usage?.questionsUsed ?? 0} / {usage?.questionsLimit ?? 20}
+                  </span>
+                </div>
+                <Progress value={questionPercentage} aria-label="Questions used this month" />
+              </div>
+
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => router.push("/billing")}>
+                <Zap />
+                {isFree ? "Upgrade plan" : "Billing"}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push("/settings")}>
+                <Settings />
+                Settings
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={logout}>
+                <LogOut />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </aside>
     </>
   );
 }

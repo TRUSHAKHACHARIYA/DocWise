@@ -17,7 +17,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      className="p-2.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-all shadow-sm active:scale-95"
+      className="p-2.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-[var(--slate)] dark:text-zinc-400 hover:text-[var(--ink)] dark:hover:text-white transition-all shadow-sm active:scale-95"
       aria-label="Toggle Theme"
     >
       {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}

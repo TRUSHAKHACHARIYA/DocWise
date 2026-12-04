@@ -83,17 +83,17 @@ export default function BriefingModal({ isOpen, onClose, documentIds }: Props) {
     >
       {briefing ? (
         <div className="max-h-[60vh] space-y-6 overflow-y-auto pr-1">
-          <p className="text-sm leading-6 text-slate-700">{briefing.overview}</p>
+          <p className="text-sm leading-6 text-[var(--ink)]">{briefing.overview}</p>
           {briefing.sections.map((s) => (
             <section key={s.heading}>
-              <h4 className="mb-2 text-xs font-black uppercase tracking-widest text-slate-500">{s.heading}</h4>
+              <h4 className="mb-2 text-xs font-semibold text-[var(--slate)]">{s.heading}</h4>
               <CitedPoints points={s.points} />
             </section>
           ))}
-          {briefing.sections.length === 0 && <p className="text-sm text-slate-500">No cited findings were returned. Try a more specific topic.</p>}
+          {briefing.sections.length === 0 && <p className="text-sm text-[var(--slate)]">No cited findings were returned. Try a more specific topic.</p>}
         </div>
       ) : (
-        <label className="block text-sm font-semibold text-slate-700">
+        <label className="block text-sm font-semibold text-[var(--ink)]">
           Topic (optional)
           <input
             value={topic}

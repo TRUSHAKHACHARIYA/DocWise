@@ -35,10 +35,10 @@ function ToastItem({ toast, onRemove }: { toast: ToastType; onRemove: () => void
     <div className={`p-4 rounded-lg border shadow-lg flex items-start gap-3 animate-slide-up bg-white pointer-events-auto`}>
       <div className="flex-shrink-0 mt-0.5">{icons[toast.type]}</div>
       <div className="flex-1">
-        <h4 className="text-sm font-semibold text-slate-900">{toast.title}</h4>
-        {toast.message && <p className="text-sm text-slate-500 mt-1">{toast.message}</p>}
+        <h4 className="text-sm font-semibold text-[var(--ink)]">{toast.title}</h4>
+        {toast.message && <p className="text-sm text-[var(--slate)] mt-1">{toast.message}</p>}
       </div>
-      <button onClick={onRemove} className="text-slate-400 hover:text-slate-600 transition-colors">
+      <button onClick={onRemove} className="text-[var(--slate-faint)] hover:text-[var(--slate)] transition-colors">
         <X size={16} />
       </button>
     </div>

@@ -171,8 +171,8 @@ export default function SettingsPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       <div>
-        <h2 className="text-3xl font-black text-slate-900 tracking-tight uppercase">Control Center</h2>
-        <p className="text-slate-500 font-medium mt-1">Personalize your DocWise experience and manage security.</p>
+        <h2 className="text-3xl font-semibold text-[var(--ink)] tracking-tight">Control Center</h2>
+        <p className="text-[var(--slate)] font-medium mt-1">Personalize your DocWise experience and manage security.</p>
       </div>
 
       <div className="flex flex-col md:flex-row gap-8">
@@ -185,13 +185,13 @@ export default function SettingsPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
                 className={cn(
-                  "w-full flex items-center gap-4 px-5 py-4 rounded-3xl text-sm font-bold transition-all group",
+                  "w-full flex items-center gap-4 px-5 py-4 rounded-xl text-sm font-bold transition-all group",
                   activeTab === tab.id 
-                    ? "bg-[var(--rust-light)] shadow-xl shadow-[rgba(194,91,58,0.12)] text-[var(--ink)]" 
-                    : "text-slate-500 hover:bg-white hover:text-slate-900 hover:shadow-sm"
+                    ? "bg-[var(--rust-light)] shadow-xl shadow-[rgba(46,70,201,0.12)] text-[var(--ink)]" 
+                    : "text-[var(--slate)] hover:bg-white hover:text-[var(--ink)] hover:shadow-sm"
                 )}
               >
-                <Icon size={18} className={cn("transition-transform group-hover:scale-110", activeTab === tab.id ? "text-[var(--rust-dark)]" : "text-slate-400")} />
+                <Icon size={18} className={cn("transition-transform group-hover:scale-110", activeTab === tab.id ? "text-[var(--rust-dark)]" : "text-[var(--slate-faint)]")} />
                 {tab.label}
               </button>
             );
@@ -199,16 +199,16 @@ export default function SettingsPage() {
         </aside>
 
         {/* Content Area */}
-        <div className="flex-1 bg-white border border-slate-100 rounded-[2.5rem] p-8 md:p-12 shadow-sm min-h-[600px]">
+        <div className="flex-1 bg-white border border-slate-100 rounded-xl p-8 md:p-12 shadow-sm min-h-[600px]">
           {activeTab === 'profile' && (
             <div className="space-y-10 animate-fade-in">
               <div className="flex flex-col sm:flex-row items-center gap-8 pb-10 border-b border-slate-50">
                 <div className="relative group">
-                  <Avatar name={user?.name} src={user?.avatarUrl} className="w-24 h-24 rounded-[2rem] bg-gradient-to-tr from-brand-600 to-indigo-500 text-white text-4xl font-black shadow-2xl shrink-0" />
+                  <Avatar name={user?.name} src={user?.avatarUrl} className="w-24 h-24 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 text-white text-4xl font-semibold shadow-2xl shrink-0" />
                 </div>
                 <div className="text-center sm:text-left">
-                  <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Identity</h3>
-                  <p className="text-sm text-slate-500 mt-1 font-medium">Update your profile information and picture.</p>
+                  <h3 className="text-xl font-semibold text-[var(--ink)] tracking-tight">Identity</h3>
+                  <p className="text-sm text-[var(--slate)] mt-1 font-medium">Update your profile information and picture.</p>
                   <div className="flex items-center gap-3 mt-4 justify-center sm:justify-start">
                     <input ref={avatarInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleAvatarChosen} />
                     <Button type="button" size="sm" className="rounded-xl" loading={avatarBusy} onClick={() => avatarInput.current?.click()}>
@@ -218,7 +218,7 @@ export default function SettingsPage() {
                       <Button type="button" size="sm" variant="outline" className="rounded-xl" disabled={avatarBusy} onClick={handleAvatarRemove}>Remove</Button>
                     )}
                   </div>
-                  <p className="mt-2 text-xs text-slate-400">PNG, JPG or WebP, up to 2 MB.</p>
+                  <p className="mt-2 text-xs text-[var(--slate-faint)]">PNG, JPG or WebP, up to 2 MB.</p>
                 </div>
               </div>
 
@@ -240,7 +240,7 @@ export default function SettingsPage() {
                 </div>
                 
                 <div className="pt-4 flex justify-end">
-                  <Button type="submit" loading={isLoading} className="gap-2 h-12 px-8 rounded-2xl shadow-lg shadow-brand-500/10">
+                  <Button type="submit" loading={isLoading} className="gap-2 h-12 px-8 rounded-lg shadow-lg shadow-brand-500/10">
                     <Save size={18} />
                     Synchronize Profile
                   </Button>
@@ -249,8 +249,8 @@ export default function SettingsPage() {
 
               <div className="flex items-start justify-between gap-6 border-t border-slate-50 pt-8">
                 <div>
-                  <h3 className="text-sm font-black uppercase tracking-tight text-slate-900">Email notifications</h3>
-                  <p className="mt-1 text-sm text-slate-500">Email me when a document is ready or could not be processed. You always see these under the bell icon.</p>
+                  <h3 className="text-sm font-semibold tracking-tight text-[var(--ink)]">Email notifications</h3>
+                  <p className="mt-1 text-sm text-[var(--slate)]">Email me when a document is ready or could not be processed. You always see these under the bell icon.</p>
                 </div>
                 <button
                   type="button"
@@ -271,12 +271,12 @@ export default function SettingsPage() {
             <div className="space-y-10 animate-fade-in">
               <div className="space-y-8">
                 <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-600">
+                    <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center text-[var(--slate)]">
                         <Lock size={20} />
                     </div>
                     <div>
-                        <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Authentication</h3>
-                        <p className="text-sm text-slate-500 font-medium">Secure your account with a strong password.</p>
+                        <h3 className="text-xl font-semibold text-[var(--ink)] tracking-tight">Authentication</h3>
+                        <p className="text-sm text-[var(--slate)] font-medium">Secure your account with a strong password.</p>
                     </div>
                 </div>
 
@@ -302,20 +302,20 @@ export default function SettingsPage() {
                     value={passwords.confirm}
                     onChange={(e) => setPasswords({...passwords, confirm: e.target.value})}
                   />
-                  <Button type="submit" loading={isLoading} className="mt-4 h-12 w-full rounded-2xl shadow-lg shadow-slate-100">Update Credentials</Button>
+                  <Button type="submit" loading={isLoading} className="mt-4 h-12 w-full rounded-lg shadow-lg shadow-slate-100">Update Credentials</Button>
                 </form>
               </div>
 
               <div className="pt-10 border-t border-slate-50">
-                <h3 className="text-lg font-black text-rose-600 uppercase tracking-tight flex items-center gap-2">
+                <h3 className="text-lg font-semibold text-rose-600 tracking-tight flex items-center gap-2">
                     <Trash2 size={18} />
                     Danger Zone
                 </h3>
-                <p className="text-sm font-medium text-slate-500 mt-2 mb-8 max-w-sm">Account deletion is permanent. All documents, chats, and processing data will be purged.</p>
+                <p className="text-sm font-medium text-[var(--slate)] mt-2 mb-8 max-w-sm">Account deletion is permanent. All documents, chats, and processing data will be purged.</p>
                 <Button
                   variant="outline"
                   onClick={() => setShowDeleteModal(true)}
-                  className="text-rose-600 border-rose-100 rounded-2xl hover:bg-rose-50 hover:border-rose-300 font-bold px-8"
+                  className="text-rose-600 border-rose-100 rounded-lg hover:bg-rose-50 hover:border-rose-300 font-bold px-8"
                 >
                   Delete Account
                 </Button>
@@ -327,10 +327,10 @@ export default function SettingsPage() {
             <div className="space-y-8 animate-fade-in">
               <div className="flex items-center justify-between mb-8">
                 <div>
-                  <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Login Activity</h3>
-                  <p className="text-sm text-slate-500 font-medium">Recent security events and account access.</p>
+                  <h3 className="text-xl font-semibold text-[var(--ink)] tracking-tight">Login Activity</h3>
+                  <p className="text-sm text-[var(--slate)] font-medium">Recent security events and account access.</p>
                 </div>
-                <Button variant="ghost" size="sm" onClick={fetchLogs} className="gap-2 text-xs uppercase font-black tracking-widest text-brand-600">
+                <Button variant="ghost" size="sm" onClick={fetchLogs} className="gap-2 text-xs font-semibold text-brand-600">
                     <History size={14} />
                     Refresh
                 </Button>
@@ -338,22 +338,22 @@ export default function SettingsPage() {
 
               {isLoading && logs.length === 0 ? (
                 <div className="space-y-4">
-                  {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-20 rounded-[2rem] bg-slate-100 animate-pulse" />)}
+                  {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-20 rounded-xl bg-slate-100 animate-pulse" />)}
                 </div>
               ) : (
                 <div className="space-y-4">
                   {logs.map((log, i) => (
-                    <div key={log.id} className="p-5 rounded-[2rem] border border-slate-50 bg-slate-50/30 flex items-center gap-5 hover:bg-white hover:border-slate-100 transition-all group" style={{ animationDelay: `${i * 50}ms` }}>
+                    <div key={log.id} className="p-5 rounded-xl border border-slate-50 bg-slate-50/30 flex items-center gap-5 hover:bg-white hover:border-slate-100 transition-all group" style={{ animationDelay: `${i * 50}ms` }}>
                       <div className={cn(
-                          "w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm",
+                          "w-12 h-12 rounded-lg flex items-center justify-center shrink-0 shadow-sm",
                           log.action?.includes('PASSWORD') ? "bg-amber-50 text-amber-600" : "bg-emerald-50 text-emerald-600"
                       )}>
                         {log.action?.includes('PASSWORD') ? <Shield size={20} /> : <CheckCircle size={20} />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-black text-slate-900 uppercase tracking-tight">{log.action?.replace(/_/g, ' ')}</p>
+                        <p className="text-sm font-semibold text-[var(--ink)] tracking-tight">{log.action?.replace(/_/g, ' ')}</p>
                         <div className="flex items-center gap-3 mt-1.5 font-bold">
-                            <span className="text-[10px] text-slate-400 flex items-center gap-1">
+                            <span className="text-[10px] text-[var(--slate-faint)] flex items-center gap-1">
                                 <History size={10} />
                                 {new Date(log.createdAt).toLocaleString()}
                             </span>
@@ -368,8 +368,8 @@ export default function SettingsPage() {
                     </div>
                   ))}
                   {logs.length === 0 && (
-                    <div className="py-20 text-center border-2 border-dashed border-slate-100 rounded-[3rem]">
-                        <p className="text-sm font-black text-slate-300 uppercase tracking-widest">No recent events recorded</p>
+                    <div className="py-20 text-center border-2 border-dashed border-slate-100 rounded-xl">
+                        <p className="text-sm font-semibold text-slate-300">No recent events recorded</p>
                     </div>
                   )}
                 </div>
@@ -379,11 +379,11 @@ export default function SettingsPage() {
 
           {activeTab === 'api' && (
             <div className="space-y-8 animate-fade-in">
-              <div className="flex flex-col items-center rounded-[2.5rem] border border-[rgba(194,91,58,0.16)] bg-[linear-gradient(180deg,#fff7ef_0%,#f7e7d8_100%)] p-10 text-center text-[var(--ink)]">
-                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[rgba(194,91,58,0.14)] text-[var(--rust-dark)]">
+              <div className="flex flex-col items-center rounded-xl border border-[rgba(46,70,201,0.16)] bg-[var(--cite-light)] p-10 text-center text-[var(--ink)]">
+                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-lg bg-[rgba(46,70,201,0.14)] text-[var(--rust-dark)]">
                     <Shield size={32} />
                 </div>
-                <h4 className="mb-2 text-xl font-black uppercase tracking-tight">Advanced API Access</h4>
+                <h4 className="mb-2 text-xl font-semibold tracking-tight">Advanced API Access</h4>
                 <p className="mb-10 max-w-sm text-sm font-medium leading-relaxed text-[var(--ink-muted)]">
                    Programmatically interact with your documents. Generate API keys to integrate DocWise into your own applications.
                 </p>
@@ -400,7 +400,7 @@ export default function SettingsPage() {
                     </Link>
                   </div>
                 ) : (
-                  <div className="flex w-full items-center gap-4 rounded-2xl border border-[rgba(194,91,58,0.16)] bg-[rgba(255,255,255,0.72)] p-4">
+                  <div className="flex w-full items-center gap-4 rounded-lg border border-[rgba(46,70,201,0.16)] bg-[rgba(255,255,255,0.72)] p-4">
                     <Key size={20} className="text-[var(--rust-dark)]" />
                     <span className="flex-1 text-left text-xs font-bold text-[var(--ink-muted)]">Upgrade to <span className="text-[var(--ink)]">Pro</span> to unlock API capabilities.</span>
                     <Link href="/billing">

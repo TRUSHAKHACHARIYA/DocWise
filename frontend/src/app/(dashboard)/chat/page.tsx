@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Plus,
   MessageSquare,
-  BrainCircuit,
   FileText,
   FolderOpen,
   Download,
@@ -14,6 +14,9 @@ import {
   Trash2,
   Sparkles,
   ShieldCheck,
+  Check,
+  PanelLeft,
+  PanelRight,
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Skeleton from "@/components/ui/Skeleton";
@@ -38,7 +41,8 @@ export default function ChatPage() {
   const { user } = useAuth();
   const [panelSources, setPanelSources] = useState<Source[]>([]);
   const [activeCitation, setActiveCitation] = useState<Source | null>(null);
-  const [isCitationPanelOpen, setIsCitationPanelOpen] = useState(true);
+  const [isCitationPanelOpen, setIsCitationPanelOpen] = useState(false);
+  const [isListOpen, setIsListOpen] = useState(true);
   const [isMobileCitationOpen, setIsMobileCitationOpen] = useState(false);
   const { 
     sessions, 
@@ -67,6 +71,12 @@ export default function ChatPage() {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  // A question asked from the dashboard arrives as ?docs=<ids>&q=<question>:
+  // start a conversation on those documents and send it once the session loads.
+  const pendingQuestionRef = useRef<{ sessionId: string; question: string } | null>(null);
+  const handledStartRef = useRef(false);
 
   const handleExport = (format: ExportFormat) => {
     if (!messages.length) return;
@@ -91,6 +101,8 @@ export default function ChatPage() {
   useEffect(() => {
     fetchSessions();
     loadFolders();
+    // On small screens the conversation list is a drawer; start it closed.
+    if (window.innerWidth < 1024) setIsListOpen(false);
   }, []);
 
   // Filter the "Active documents" list to a single folder — a lightweight,
@@ -110,6 +122,26 @@ export default function ChatPage() {
   };
 
   useEffect(() => {
+    if (handledStartRef.current) return;
+    const docs = searchParams.get("docs");
+    if (!docs) return;
+    handledStartRef.current = true;
+    const ids = docs.split(",").filter(Boolean);
+    const question = searchParams.get("q")?.trim() || null;
+    setSelectedDocIds(ids);
+    router.replace("/chat");
+    const title = question ? (question.length > 60 ? `${question.slice(0, 57)}…` : question) : "New Conversation";
+    createSession(title, ids)
+      .then((session) => {
+        if (question) pendingQuestionRef.current = { sessionId: session.id, question };
+      })
+      .catch(() => {
+        // createSession already shows the error.
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  useEffect(() => {
     if (!activeSessionId) {
       setSelectedDocIds([]);
       return;
@@ -118,6 +150,11 @@ export default function ChatPage() {
     fetchSessionMessages(activeSessionId).then((session) => {
       if (session?.documents) {
         setSelectedDocIds(session.documents.map((link: { documentId: string }) => link.documentId));
+      }
+      const pending = pendingQuestionRef.current;
+      if (pending && pending.sessionId === activeSessionId) {
+        pendingQuestionRef.current = null;
+        sendMessage(pending.question);
       }
     });
   }, [activeSessionId]);
@@ -138,6 +175,27 @@ export default function ChatPage() {
 
   const handleNewSession = async () => {
     await createSession("New Conversation", selectedDocIds);
+  };
+
+  const [firstQuestion, setFirstQuestion] = useState("");
+
+  // Start a conversation straight from the empty state: create it on the
+  // ticked documents, then send the question once the session has loaded.
+  const handleStartWithQuestion = async () => {
+    const question = firstQuestion.trim();
+    if (!question) return;
+    if (selectedDocIds.length === 0) {
+      toast.error("Pick a document", "Tick at least one document to ask about.");
+      return;
+    }
+    const title = question.length > 60 ? `${question.slice(0, 57)}…` : question;
+    try {
+      const session = await createSession(title, selectedDocIds);
+      pendingQuestionRef.current = { sessionId: session.id, question };
+      setFirstQuestion("");
+    } catch {
+      // createSession already shows the error.
+    }
   };
 
   const handleRename = async (sessionId: string) => {
@@ -222,7 +280,7 @@ export default function ChatPage() {
     !isStreaming;
 
   return (
-    <div className="relative flex h-[calc(100vh-120px)] gap-4 lg:gap-6">
+    <div className="relative -m-6 flex h-[calc(100vh-4rem)] overflow-hidden bg-card lg:-m-8">
       {/* Mobile citation overlay */}
       {isMobileCitationOpen && activeCitation?.documentId && (
         <div className="fixed inset-0 z-[60] lg:hidden">
@@ -237,21 +295,47 @@ export default function ChatPage() {
       )}
 
       {/* Sidebar: Sessions + document context */}
-      <div className="w-80 flex flex-col bg-[var(--warm-white)] border border-[rgba(26,24,20,0.10)] rounded-[2.5rem] overflow-hidden shadow-sm transition-all duration-300 z-20">
-        <div className="flex items-center justify-between border-b border-[rgba(26,24,20,0.08)] p-6">
-          <h3 className="text-lg font-black uppercase tracking-tighter text-[var(--ink)]">Conversations</h3>
-          <Button onClick={handleNewSession} size="sm" className="h-8 w-8 rounded-xl border-none bg-[var(--rust)] p-0 shadow-lg shadow-[rgba(194,91,58,0.18)]">
+      {isListOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+          onClick={() => setIsListOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        aria-label="Conversations and documents"
+        className={cn(
+          "z-40 w-72 shrink-0 flex-col border-r border-[var(--rule)] bg-[var(--paper)]",
+          isListOpen ? "fixed inset-y-0 left-0 flex lg:static" : "hidden"
+        )}
+      >
+        <div className="flex items-center justify-between gap-2 px-3 pb-2 pt-3">
+          <button
+            type="button"
+            onClick={handleNewSession}
+            className="flex flex-1 items-center gap-2 rounded-md border border-[var(--rule)] bg-white px-3 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--slate-faint)]"
+          >
             <Plus size={16} />
-          </Button>
+            New conversation
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsListOpen(false)}
+            aria-label="Hide conversation list"
+            className="rounded-md p-2 text-[var(--ink-muted)] transition-colors hover:bg-white"
+          >
+            <PanelLeft size={17} />
+          </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
+        <p className="px-4 pb-1 pt-2 text-xs text-[var(--ink-faint)]">Conversations</p>
+        <div className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3 custom-scrollbar">
           {isLoading && sessions.length === 0 ? (
-            [1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-16 rounded-2xl" />)
+            [1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="mx-2 my-2 h-5 rounded-md" />)
           ) : sessions.map((session) => (
             <div key={session.id} className="relative group/item">
               {renamingSessionId === session.id ? (
-                <div className="rounded-2xl border-2 border-[var(--rust)] bg-[var(--cream)] p-3">
+                <div className="rounded-lg border-2 border-[var(--rust)] bg-[var(--cream)] p-3">
                   <input
                     autoFocus
                     value={newTitle}
@@ -263,30 +347,24 @@ export default function ChatPage() {
                     className="w-full bg-transparent border-none text-sm font-bold text-[var(--ink)] outline-none"
                   />
                   <div className="flex justify-end gap-2 mt-2">
-                    <button onClick={() => setRenamingSessionId(null)} className="text-[10px] font-black uppercase text-[var(--ink-faint)] transition-colors hover:text-[var(--ink-muted)]">Cancel</button>
-                    <button onClick={() => handleRename(session.id)} className="text-[10px] font-black uppercase text-brand-600">Save</button>
+                    <button onClick={() => setRenamingSessionId(null)} className="text-[10px] font-semibold text-[var(--ink-faint)] transition-colors hover:text-[var(--ink-muted)]">Cancel</button>
+                    <button onClick={() => handleRename(session.id)} className="text-[10px] font-semibold text-brand-600">Save</button>
                   </div>
                 </div>
               ) : (
                 <div
                   className={cn(
-                    "relative flex w-full cursor-pointer items-center gap-3 rounded-2xl p-4 text-left transition-all overflow-visible",
-                    activeSessionId === session.id 
-                      ? "bg-[var(--rust)] text-white shadow-lg shadow-[rgba(194,91,58,0.22)]" 
-                      : "font-bold text-[var(--ink-muted)] hover:bg-[var(--cream)]"
+                    "relative flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left transition-colors",
+                    activeSessionId === session.id
+                      ? "bg-white text-[var(--ink)] shadow-[0_1px_2px_rgba(22,32,58,0.08)]"
+                      : "text-[var(--ink-muted)] hover:bg-white/70 hover:text-[var(--ink)]"
                   )}
-                  onClick={() => setActiveSessionId(session.id)}
+                  onClick={() => {
+                    setActiveSessionId(session.id);
+                    if (window.innerWidth < 1024) setIsListOpen(false);
+                  }}
                 >
-                  <MessageSquare size={18} className={activeSessionId === session.id ? "text-[#ffe1d4]" : "text-[var(--ink-faint)]"} />
-                  <div className="flex-1 min-w-0">
-                    <div className="truncate text-sm">{session.title}</div>
-                    <div className={cn(
-                      "text-[9px] font-medium opacity-60 mt-0.5",
-                      activeSessionId === session.id ? "text-[#f5d7cb]" : "text-[var(--ink-faint)]"
-                    )}>
-                      {new Date(session.updatedAt || session.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-                    </div>
-                  </div>
+                  <div className="min-w-0 flex-1 truncate text-sm">{session.title}</div>
                   
                   <button 
                     onClick={(e) => {
@@ -295,19 +373,16 @@ export default function ChatPage() {
                     }}
                     aria-label={`Open options for ${session.title}`}
                     title="Conversation options"
-                    className={cn(
-                      "rounded-lg p-1.5 transition-colors",
-                      activeSessionId === session.id ? "text-white hover:bg-white/10" : "text-[var(--ink-faint)] hover:bg-[rgba(26,24,20,0.06)]"
-                    )}
+                    className="rounded p-1 text-[var(--ink-faint)] opacity-0 transition-opacity hover:bg-[var(--paper)] focus-visible:opacity-100 group-hover/item:opacity-100"
                   >
-                    <MoreVertical size={16} />
+                    <MoreVertical size={15} />
                   </button>
 
                   {/* Dropdown Menu */}
                   {activeMenuId === session.id && (
                     <div 
                       ref={menuRef}
-                      className="absolute right-0 top-[calc(100%+0.5rem)] z-30 w-40 overflow-hidden rounded-2xl border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] p-1 shadow-xl"
+                      className="absolute right-0 top-[calc(100%+0.5rem)] z-30 w-40 overflow-hidden rounded-lg border border-[rgba(22,32,58,0.10)] bg-[var(--warm-white)] p-1 shadow-xl"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <button 
@@ -331,16 +406,16 @@ export default function ChatPage() {
             </div>
           ))}
           {!isLoading && sessions.length === 0 && (
-            <div className="mt-10 p-8 text-center text-xs font-bold uppercase tracking-widest text-slate-400">
-              No chats yet
-            </div>
+            <p className="px-2 py-6 text-center text-xs text-[var(--slate-faint)]">
+              No conversations yet.
+            </p>
           )}
         </div>
 
-        <div className="border-t border-[rgba(26,24,20,0.08)] p-4">
-          <h4 className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[var(--ink-muted)]">
-            <FileText size={14} />
-            Active documents
+        <div className="border-t border-[var(--rule)] p-3">
+          <h4 className="mb-2 flex items-center gap-2 px-1 text-xs font-medium text-[var(--ink-muted)]">
+            <FileText size={13} />
+            Documents to ask about
           </h4>
 
           {folders.length > 0 && (
@@ -349,7 +424,7 @@ export default function ChatPage() {
                 type="button"
                 onClick={() => setFolderFilter("all")}
                 className={cn(
-                  "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[9px] font-black uppercase tracking-wider transition-colors",
+                  "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[9px] font-semibold   transition-colors",
                   folderFilter === "all"
                     ? "bg-[var(--ink)] text-white"
                     : "bg-[var(--cream)] text-[var(--ink-faint)] hover:text-[var(--ink-muted)]"
@@ -363,7 +438,7 @@ export default function ChatPage() {
                   type="button"
                   onClick={() => setFolderFilter(folder.id)}
                   className={cn(
-                    "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[9px] font-black uppercase tracking-wider transition-colors",
+                    "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[9px] font-semibold   transition-colors",
                     folderFilter === folder.id
                       ? "bg-[var(--ink)] text-white"
                       : "bg-[var(--cream)] text-[var(--ink-faint)] hover:text-[var(--ink-muted)]"
@@ -378,7 +453,7 @@ export default function ChatPage() {
                   type="button"
                   onClick={handleSelectAllInFolder}
                   disabled={documents.length === 0}
-                  className="rounded-lg bg-[var(--rust-light)] px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-[var(--rust-dark)] transition-colors hover:bg-[var(--rust)] hover:text-white disabled:opacity-40"
+                  className="rounded-lg bg-[var(--rust-light)] px-2.5 py-1 text-[9px] font-semibold text-[var(--rust-dark)] transition-colors hover:bg-[var(--rust)] hover:text-white disabled:opacity-40"
                   title="Select every document in this folder for the active conversation"
                 >
                   Select all
@@ -387,39 +462,54 @@ export default function ChatPage() {
             </div>
           )}
 
-          <div className="custom-scrollbar max-h-48 space-y-2 overflow-y-auto pr-1">
+          <div className="custom-scrollbar max-h-56 space-y-1.5 overflow-y-auto pr-1">
             {documents.map((doc) => (
               <div
                 key={doc.id}
                 onClick={() => toggleDocSelection(doc.id)}
                 className={cn(
-                  "group relative cursor-pointer overflow-hidden rounded-xl border p-3 transition-all",
+                  "group relative flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 transition-colors",
                   selectedDocIds.includes(doc.id)
-                    ? "border-[var(--rust)] bg-[var(--rust)] shadow-md shadow-[rgba(194,91,58,0.18)]"
-                    : "border-[rgba(26,24,20,0.08)] bg-[var(--cream)] hover:bg-white"
+                    ? "border-[var(--cite)] bg-[var(--cite-light)]"
+                    : "border-[var(--rule)] bg-white hover:border-[var(--slate-faint)]"
                 )}
+                role="checkbox"
+                aria-checked={selectedDocIds.includes(doc.id)}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === " " || e.key === "Enter") {
+                    e.preventDefault();
+                    toggleDocSelection(doc.id);
+                  }
+                }}
               >
-                <p
+                <span
+                  aria-hidden="true"
                   className={cn(
-                    "truncate pr-4 text-xs font-bold",
-                    selectedDocIds.includes(doc.id) ? "text-white" : "text-[var(--ink)]"
+                    "flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border",
+                    selectedDocIds.includes(doc.id) ? "border-[var(--cite)] bg-[var(--cite)] text-white" : "border-[var(--slate-faint)]"
                   )}
                 >
-                  {doc.name}
-                </p>
-                <span className="text-[9px] font-bold uppercase text-[var(--ink-faint)]">{doc.size}</span>
+                  {selectedDocIds.includes(doc.id) && <Check size={11} strokeWidth={3} />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-xs font-medium text-[var(--ink)]">{doc.name}</span>
+                  <span className="block text-[11px] text-[var(--ink-faint)]">
+                    {doc.status === "READY" ? doc.size : doc.status === "PROCESSING" ? "Reading…" : "Couldn't read"}
+                  </span>
+                </span>
               </div>
             ))}
             {documents.length === 0 && (
               <div className="space-y-3 px-1 py-2">
-                <p className="text-center text-[10px] font-bold uppercase tracking-widest text-[var(--ink-faint)]">
+                <p className="text-center text-[10px] font-bold text-[var(--ink-faint)]">
                   Upload documents first
                 </p>
                 <Button
                   size="sm"
                   onClick={handleTrySamples}
                   disabled={isLoadingSamples}
-                  className="w-full gap-2 rounded-xl text-[10px] font-black uppercase tracking-widest"
+                  className="w-full gap-2 rounded-xl text-[10px] font-semibold"
                 >
                   <Sparkles size={14} />
                   {isLoadingSamples ? "Loading samples..." : "Try sample docs"}
@@ -428,51 +518,96 @@ export default function ChatPage() {
             )}
           </div>
         </div>
-      </div>
+      </aside>
 
       {/* Main Chat Area */}
-      <div className="relative flex flex-1 flex-col overflow-hidden rounded-[2.5rem] border border-[rgba(26,24,20,0.10)] bg-[var(--warm-white)] shadow-sm transition-colors">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
+        {!isListOpen && (
+          <button
+            type="button"
+            onClick={() => setIsListOpen(true)}
+            aria-label="Show conversation list"
+            className="absolute left-3 top-3 z-10 rounded-md p-2 text-[var(--ink-muted)] transition-colors hover:bg-[var(--paper)]"
+          >
+            <PanelLeft size={17} />
+          </button>
+        )}
         {!activeSessionId ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-10 text-center">
-            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-[2rem] bg-[var(--cream)] text-[var(--ink-faint)] animate-bounce">
-              <BrainCircuit size={40} />
-            </div>
-            <h3 className="mb-2 text-2xl font-black uppercase tracking-tight text-[var(--ink)]">Ready to analyze?</h3>
-            <p className="mb-8 max-w-sm text-[10px] font-medium uppercase leading-relaxed tracking-widest text-[var(--ink-muted)]">
-              Start a new conversation or load sample MSA and policy documents to get a cited answer in under a minute.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button onClick={handleNewSession} size="lg" className="rounded-2xl shadow-xl shadow-[rgba(194,91,58,0.16)]">
-                New Conversation
-              </Button>
-              {documents.length === 0 && (
-                <Button
-                  onClick={handleTrySamples}
-                  disabled={isLoadingSamples}
-                  variant="outline"
-                  size="lg"
-                  className="gap-2 rounded-2xl"
+          <div className="flex flex-1 flex-col items-center justify-center p-6 sm:p-10">
+            <div className="w-full max-w-xl">
+              <h3 className="text-center font-display text-3xl font-medium text-[var(--ink)]">Ask your documents</h3>
+              <p className="mt-2 text-center text-sm text-[var(--ink-muted)]">
+                {documents.length === 0
+                  ? "Upload a document first, or try two sample documents."
+                  : selectedDocIds.length === 0
+                    ? "Tick the documents to ask about on the left, then type your question."
+                    : `Asking ${selectedDocIds.length} document${selectedDocIds.length === 1 ? "" : "s"}.`}
+              </p>
+
+              {documents.length === 0 ? (
+                <div className="mt-6 flex justify-center">
+                  <Button onClick={handleTrySamples} disabled={isLoadingSamples} variant="outline" className="gap-2">
+                    <Sparkles size={16} />
+                    {isLoadingSamples ? "Loading samples…" : "Try sample documents"}
+                  </Button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleStartWithQuestion();
+                  }}
+                  className="mt-6 rounded-xl border border-[var(--rule)] bg-white p-3 focus-within:border-[var(--cite)]"
                 >
-                  <Sparkles size={18} />
-                  {isLoadingSamples ? "Loading samples..." : "Try sample documents"}
-                </Button>
+                  <label htmlFor="first-question" className="sr-only">Your question</label>
+                  <textarea
+                    id="first-question"
+                    value={firstQuestion}
+                    onChange={(e) => setFirstQuestion(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handleStartWithQuestion();
+                      }
+                    }}
+                    rows={3}
+                    placeholder="What would you like to know?"
+                    className="w-full resize-none border-none bg-transparent px-2 py-1.5 text-[15px] leading-7 outline-none placeholder:text-[var(--ink-faint)]"
+                  />
+                  <div className="flex justify-end border-t border-[var(--rule)] pt-3">
+                    <Button type="submit" disabled={selectedDocIds.length === 0 || !firstQuestion.trim()}>
+                      Ask
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              {documents.length > 0 && selectedDocIds.length > 0 && (
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  {suggestedPromptsFor(documents.filter((d) => selectedDocIds.includes(d.id)).map((d) => d.name))
+                    .slice(0, 3)
+                    .map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => setFirstQuestion(prompt)}
+                        className="rounded-md border border-[var(--rule)] bg-white px-3 py-1.5 text-left text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--cite)] hover:text-[var(--ink)]"
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                </div>
               )}
             </div>
           </div>
         ) : (
           <>
             {/* Header info about documents */}
-            <div className="flex items-center justify-between border-b border-[rgba(26,24,20,0.08)] bg-[var(--warm-white)] px-8 py-4">
-              <div className="flex items-center gap-4">
-                <div className="flex -space-x-2">
-                   {selectedDocIds.slice(0, 3).map(id => (
-                     <div key={id} className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--warm-white)] bg-[var(--rust-light)] shadow-sm">
-                        <FileText size={12} className="text-[var(--rust-dark)]" />
-                     </div>
-                   ))}
-                </div>
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-                  {selectedDocIds.length} Document(s) active
+            <div className={cn("flex items-center justify-between gap-3 border-b border-[var(--rule)] py-2.5 pr-3", isListOpen ? "pl-5" : "pl-14")}>
+              <div className="flex min-w-0 items-center gap-2 text-sm text-[var(--ink-muted)]">
+                <FileText size={15} className="shrink-0" />
+                <span className="truncate">
+                  Asking {selectedDocIds.length} document{selectedDocIds.length === 1 ? "" : "s"}
                 </span>
               </div>
 
@@ -481,19 +616,22 @@ export default function ChatPage() {
                   variant={sourceOnly ? "primary" : "outline"}
                   size="sm"
                   onClick={handleToggleSourceOnly}
-                  className="gap-2 rounded-xl text-[10px] font-black uppercase tracking-widest"
-                  title="Only answer from selected document passages"
+                  className="gap-1.5 text-xs"
+                  title="When on, answers use only passages from your documents"
+                  aria-pressed={sourceOnly}
                 >
                   <ShieldCheck size={14} />
-                  {sourceOnly ? "Source only" : "Source only: off"}
+                  <span className="hidden sm:inline">{sourceOnly ? "Strictly from documents" : "Strict mode off"}</span>
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setIsCitationPanelOpen((open) => !open)}
-                  className="hidden gap-2 rounded-xl border-[rgba(26,24,20,0.10)] text-[10px] font-black uppercase tracking-widest lg:inline-flex"
+                  className="hidden gap-1.5 text-xs lg:inline-flex"
+                  aria-pressed={isCitationPanelOpen}
                 >
-                  {isCitationPanelOpen ? "Hide sources" : "Show sources"}
+                  <PanelRight size={14} />
+                  {isCitationPanelOpen ? "Hide sources" : "Sources"}
                 </Button>
                 <ExportMenu
                   onExport={handleExport}
@@ -505,9 +643,10 @@ export default function ChatPage() {
             </div>
 
             {/* Messages */}
-            <div className="custom-scrollbar flex-1 overflow-y-auto bg-[linear-gradient(180deg,rgba(255,250,242,0.92),rgba(250,241,230,0.78))] p-8" ref={scrollRef}>
+            <div className="custom-scrollbar flex-1 overflow-y-auto px-4 py-8 sm:px-8" ref={scrollRef}>
+              <div className="mx-auto w-full max-w-3xl">
               {messages.length === 0 && hasProcessingSelectedDocs && (
-                <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                   Documents are still processing. Suggested prompts will appear when ingestion completes.
                 </div>
               )}
@@ -525,15 +664,21 @@ export default function ChatPage() {
                   onSourceClick={handleSourceClick}
                 />
               ))}
+              </div>
             </div>
 
             {/* Chat Input */}
-            <div className="bg-gradient-to-t from-[var(--warm-white)] via-[var(--warm-white)] to-transparent p-6">
+            <div className="px-4 pb-5 pt-2 sm:px-8">
+              <div className="mx-auto w-full max-w-3xl">
               <ChatInput 
                 onSend={sendMessage} 
                 isLoading={isStreaming}
                 suggestedPrompts={showSuggestedPrompts ? suggestedPromptsFor(documents.filter((d) => selectedDocIds.includes(d.id)).map((d) => d.name)) : undefined}
               />
+              <p className="mt-2 text-center text-xs text-[var(--ink-faint)]">
+                Answers come from your documents. Click a number to check the source.
+              </p>
+              </div>
             </div>
           </>
         )}
@@ -541,9 +686,10 @@ export default function ChatPage() {
 
       {/* Right panel: Citations + source preview (desktop) */}
       {isCitationPanelOpen && (
-        <div className="hidden w-96 min-w-[22rem] lg:flex">
+        <div className="hidden w-[26rem] shrink-0 border-l border-[var(--rule)] lg:flex">
           <CitationPanel
-            className="w-full"
+            onClose={() => setIsCitationPanelOpen(false)}
+            className="w-full rounded-none border-0 shadow-none"
             sources={panelSources}
             activeSource={activeCitation}
             onSourceSelect={(source) => {

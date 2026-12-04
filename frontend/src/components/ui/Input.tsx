@@ -13,14 +13,14 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         return (
             <div className="w-full">
                 {label && (
-                    <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    <label className="block text-sm font-medium text-[var(--ink)] mb-1.5">
                         {label}
                         {props.required && <span className="text-red-500 ml-1">*</span>}
                     </label>
                 )}
                 <div className="relative">
                     {icon && (
-                        <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-slate-400">
+                        <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-[var(--slate-faint)]">
                             {icon}
                         </div>
                     )}
@@ -36,7 +36,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                     />
                 </div>
                 {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
-                {hint && !error && <p className="mt-1.5 text-xs text-slate-500">{hint}</p>}
+                {hint && !error && <p className="mt-1.5 text-xs text-[var(--slate)]">{hint}</p>}
             </div>
         )
     }

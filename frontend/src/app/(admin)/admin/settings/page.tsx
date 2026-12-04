@@ -62,7 +62,7 @@ export default function AdminSettingsPage() {
         <p className="mt-1 text-xs font-bold uppercase tracking-widest text-zinc-500">Changes apply to everyone within about 15 seconds.</p>
       </div>
 
-      <section className="flex items-start justify-between gap-6 rounded-[2rem] border border-zinc-200 bg-white p-8">
+      <section className="flex items-start justify-between gap-6 rounded-xl border border-zinc-200 bg-white p-8">
         <div>
           <h3 className="font-black text-zinc-900">New sign-ups</h3>
           <p className="mt-1 text-sm text-zinc-500">When off, the sign-up page says registration is closed. Existing users can still log in.</p>
@@ -71,7 +71,7 @@ export default function AdminSettingsPage() {
           onChange={(v) => save({ signupsEnabled: v }, v ? "Sign-ups opened" : "Sign-ups closed")} />
       </section>
 
-      <section className={cn("space-y-5 rounded-[2rem] border bg-white p-8", settings.maintenanceMode ? "border-amber-300" : "border-zinc-200")}>
+      <section className={cn("space-y-5 rounded-xl border bg-white p-8", settings.maintenanceMode ? "border-amber-300" : "border-zinc-200")}>
         <div className="flex items-start justify-between gap-6">
           <div>
             <h3 className="font-black text-zinc-900">Maintenance mode</h3>

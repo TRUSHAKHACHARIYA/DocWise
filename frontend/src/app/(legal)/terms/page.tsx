@@ -9,7 +9,7 @@ export default function TermsPage() {
   return (
     <article>
       <h1>Terms of Service</h1>
-      <p className="text-sm text-slate-500">Effective {effectiveDate}</p>
+      <p className="text-sm text-[var(--slate)]">Effective {effectiveDate}</p>
 
       <p>
         These terms govern your use of DocWise, provided by {companyName} (&quot;we&quot;). By creating an account

@@ -43,9 +43,9 @@ export default function AuditLogsPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white p-8 rounded-[2rem] border border-zinc-200 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white p-8 rounded-xl border border-zinc-200 shadow-sm">
         <div className="flex items-center gap-5">
-           <div className="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-600 shadow-inner">
+           <div className="w-14 h-14 bg-brand-50 rounded-lg flex items-center justify-center text-brand-600 shadow-inner">
              <ShieldCheck size={28} />
            </div>
            <div>
@@ -65,7 +65,7 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Logs Table */}
-      <div className="bg-white border border-zinc-200 rounded-[2rem] overflow-hidden shadow-sm">
+      <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>

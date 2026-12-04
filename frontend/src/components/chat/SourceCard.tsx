@@ -31,13 +31,13 @@ export default function SourceCard({ source, isActive, onOpen }: SourceCardProps
         <div className="w-6 h-6 rounded-md bg-brand-100 flex items-center justify-center text-brand-600">
           <FileText size={14} />
         </div>
-        <p className="text-[11px] font-bold text-slate-700 truncate">{source.title}</p>
-        <span className="ml-auto text-[10px] font-black text-brand-500 uppercase">
+        <p className="text-[11px] font-bold text-[var(--ink)] truncate">{source.title}</p>
+        <span className="ml-auto text-[10px] font-semibold text-brand-500">
           {source.page ? `P. ${source.page}` : 'DOC'}
         </span>
       </div>
       
-      <p className="text-[10px] text-slate-500 line-clamp-2 leading-relaxed italic mb-2">
+      <p className="text-[10px] text-[var(--slate)] line-clamp-2 leading-relaxed italic mb-2">
         "{source.excerpt}"
       </p>
       

@@ -44,9 +44,9 @@ export default function AdminQueuePage() {
 
       {/* Queue Stats Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white border border-zinc-200 rounded-[2rem] p-6 shadow-sm">
+        <div className="bg-white border border-zinc-200 rounded-xl p-6 shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shadow-sm">
+            <div className="w-12 h-12 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shadow-sm">
               <AlertCircle size={24} />
             </div>
             <div>
@@ -55,9 +55,9 @@ export default function AdminQueuePage() {
             </div>
           </div>
         </div>
-        <div className="bg-white border border-zinc-200 rounded-[2rem] p-6 shadow-sm opacity-50">
+        <div className="bg-white border border-zinc-200 rounded-xl p-6 shadow-sm opacity-50">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm">
+            <div className="w-12 h-12 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm">
               <Clock size={24} />
             </div>
             <div>
@@ -66,9 +66,9 @@ export default function AdminQueuePage() {
             </div>
           </div>
         </div>
-        <div className="bg-white border border-zinc-200 rounded-[2rem] p-6 shadow-sm opacity-50">
+        <div className="bg-white border border-zinc-200 rounded-xl p-6 shadow-sm opacity-50">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-zinc-100 text-zinc-600 flex items-center justify-center shadow-sm">
+            <div className="w-12 h-12 rounded-lg bg-zinc-100 text-zinc-600 flex items-center justify-center shadow-sm">
               <BarChart3 size={24} />
             </div>
             <div>
@@ -88,7 +88,7 @@ export default function AdminQueuePage() {
           </span>
         </div>
 
-        <div className="bg-white border border-zinc-200 rounded-[2.5rem] overflow-hidden shadow-sm overflow-x-auto">
+        <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-sm overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[800px]">
             <thead>
               <tr className="bg-zinc-50 border-b border-zinc-100">
@@ -102,7 +102,7 @@ export default function AdminQueuePage() {
                 [1, 2, 3].map(i => (
                   <tr key={i}>
                     <td colSpan={3} className="px-8 py-10 text-center">
-                      <Skeleton className="h-10 w-full rounded-2xl" />
+                      <Skeleton className="h-10 w-full rounded-lg" />
                     </td>
                   </tr>
                 ))

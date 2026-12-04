@@ -42,9 +42,9 @@ export default function LoginPage() {
 
   return (
     <div className="w-full">
-      <div className="mb-8 text-center">
-        <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Welcome Back!</h1>
-        <p className="text-slate-500 text-sm">Sign in to unlock your documents.</p>
+      <div className="mb-8">
+        <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Log in to DocWise</h1>
+        <p className="text-sm text-[var(--slate)]">Pick up where you left off with your documents.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -78,11 +78,11 @@ export default function LoginPage() {
         </div>
 
         <Button type="submit" className="w-full" size="lg" loading={loading}>
-          Sign in
+          Log in
         </Button>
       </form>
 
-      <p className="mt-8 text-center text-sm text-slate-500">
+      <p className="mt-8 text-center text-sm text-[var(--slate)]">
         Don't have an account?{" "}
         <Link href="/register" className="font-semibold text-brand-600 hover:text-brand-700 transition-colors">
           Sign up

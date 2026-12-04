@@ -53,9 +53,9 @@ export default function RegisterPage() {
         <div className="mx-auto w-16 h-16 bg-brand-100 rounded-full flex items-center justify-center mb-6">
           <Mail className="h-8 w-8 text-brand-600" />
         </div>
-        <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Check your email</h1>
-        <p className="text-slate-500 mb-8">
-          We've sent a verification link to <span className="font-semibold text-slate-900">{email}</span>. 
+        <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Check your email</h1>
+        <p className="text-[var(--slate)] mb-8">
+          We've sent a verification link to <span className="font-semibold text-[var(--ink)]">{email}</span>. 
           Please click the link to activate your account.
         </p>
         <div className="space-y-4">
@@ -64,7 +64,7 @@ export default function RegisterPage() {
               Return to Login
             </Button>
           </Link>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--slate-faint)]">
             Didn't receive the email? Check your spam folder or contact support.
           </p>
         </div>
@@ -75,8 +75,8 @@ export default function RegisterPage() {
   if (signupsClosed) {
     return (
       <div className="w-full text-center py-8">
-        <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Sign-ups are closed</h1>
-        <p className="text-slate-500 mb-8">We&apos;re not accepting new accounts right now. Please check back later.</p>
+        <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Sign-ups are closed</h1>
+        <p className="text-[var(--slate)] mb-8">We&apos;re not accepting new accounts right now. Please check back later.</p>
         <Link href="/login" className="block">
           <Button variant="outline" className="w-full">Already have an account? Log in</Button>
         </Link>
@@ -87,8 +87,8 @@ export default function RegisterPage() {
   return (
     <div className="w-full">
       <div className="mb-8 text-center">
-        <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Create Account</h1>
-        <p className="text-slate-500 text-sm">Start with sample docs—cited chat and compare in minutes.</p>
+        <h1 className="mb-2 font-display text-3xl font-medium text-[var(--ink)]">Create your account</h1>
+        <p className="text-[var(--slate)] text-sm">Start with sample docs—cited chat and compare in minutes.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -130,14 +130,14 @@ export default function RegisterPage() {
           Create account
         </Button>
 
-        <p className="text-center text-xs text-slate-500">
+        <p className="text-center text-xs text-[var(--slate)]">
           By creating an account you agree to our{" "}
-          <Link href="/terms" className="underline hover:text-slate-700">Terms of Service</Link> and{" "}
-          <Link href="/privacy" className="underline hover:text-slate-700">Privacy Policy</Link>.
+          <Link href="/terms" className="underline hover:text-[var(--ink)]">Terms of Service</Link> and{" "}
+          <Link href="/privacy" className="underline hover:text-[var(--ink)]">Privacy Policy</Link>.
         </p>
       </form>
 
-      <p className="mt-8 text-center text-sm text-slate-500">
+      <p className="mt-8 text-center text-sm text-[var(--slate)]">
         Already have an account?{" "}
         <Link href="/login" className="font-semibold text-brand-600 hover:text-brand-700 transition-colors">
           Sign in
