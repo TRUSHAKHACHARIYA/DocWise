@@ -81,7 +81,7 @@ export default function MessageBubble({ message, activeSource, onSourceClick }: 
             "mx-0.5 inline-flex h-5 min-w-5 -translate-y-px items-center justify-center rounded px-1 align-middle text-[11px] font-semibold tabular-nums transition-colors",
             sameSource(activeSource, source)
               ? "bg-[var(--cite)] text-white"
-              : "bg-[var(--cite-light)] text-[var(--cite-dark)] hover:bg-[#d3daf8]"
+              : "bg-[var(--cite-light)] text-[var(--cite-dark)] hover:bg-[#cdeee2]"
           )}
         >
           {n}

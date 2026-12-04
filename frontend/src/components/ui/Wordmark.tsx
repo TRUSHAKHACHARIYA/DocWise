@@ -1,6 +1,35 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** DocWise mark: a page with a highlighted line, beside the serif wordmark. */
+/**
+ * The DocWise logo: the navy "D" mark on a white rounded tile
+ * (public/brand/docwise-mark-navy.png). `size` is the tile's side in px.
+ */
+export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
+  // The artwork is 630:708 (width:height) and fills about 64% of the tile.
+  const markHeight = Math.round(size * 0.64);
+  return (
+    <span
+      aria-hidden="true"
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.24) }}
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center border border-[var(--rule)] bg-white",
+        className
+      )}
+    >
+      <Image
+        src="/brand/docwise-mark-navy.png"
+        alt=""
+        width={Math.round((markHeight * 630) / 708)}
+        height={markHeight}
+        priority
+        className="select-none"
+      />
+    </span>
+  );
+}
+
+/** Logo mark beside the serif wordmark. */
 export default function Wordmark({
   inverted = false,
   size = "md",
@@ -12,16 +41,7 @@ export default function Wordmark({
 }) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "relative flex items-end rounded-[3px] border",
-          size === "sm" ? "h-6 w-5" : "h-7 w-6",
-          inverted ? "border-white/70" : "border-[var(--ink)]"
-        )}
-      >
-        <span className={cn("ml-1 rounded-[1px] bg-[var(--highlight)]", size === "sm" ? "mb-1 h-1.5 w-2.5" : "mb-1.5 h-1.5 w-3.5")} />
-      </span>
+      <LogoMark size={size === "sm" ? 28 : 34} className={inverted ? "border-transparent" : undefined} />
       <span
         className={cn(
           "font-display font-semibold tracking-tight",

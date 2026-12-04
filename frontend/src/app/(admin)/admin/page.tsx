@@ -109,8 +109,8 @@ export default function AdminOverviewPage() {
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2e46c9" stopOpacity={0.1}/>
-                      <stop offset="95%" stopColor="#2e46c9" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#0b7a61" stopOpacity={0.1}/>
+                      <stop offset="95%" stopColor="#0b7a61" stopOpacity={0}/>
                     </linearGradient>
                     <linearGradient id="colorMessages" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.1}/>
@@ -143,7 +143,7 @@ export default function AdminOverviewPage() {
                   <Area 
                     type="monotone" 
                     dataKey="users" 
-                    stroke="#2e46c9" 
+                    stroke="#0b7a61" 
                     strokeWidth={3}
                     fillOpacity={1} 
                     fill="url(#colorUsers)" 

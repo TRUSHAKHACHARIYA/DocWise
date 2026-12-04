@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUsage } from "@/hooks/useUsage";
 import { cn } from "@/lib/utils";
 import Avatar from "@/components/ui/Avatar";
+import { LogoMark } from "@/components/ui/Wordmark";
 import { Progress } from "@/components/shadcn/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
 import {
@@ -109,10 +110,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
           aria-label="DocWise home"
           className="flex h-16 w-full shrink-0 items-center justify-center border-b border-[var(--rule)]"
         >
-          {/* The DocWise mark: a page with a highlighted line. */}
-          <span aria-hidden="true" className="relative flex h-8 w-7 items-end rounded-[4px] border-[1.5px] border-[var(--ink)]">
-            <span className="mb-2 ml-1 h-2 w-4 rounded-[1px] bg-[var(--highlight)]" />
-          </span>
+          <LogoMark size={40} />
         </Link>
 
         <nav className="flex w-full flex-1 flex-col items-center gap-1 px-2 py-3">
