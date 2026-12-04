@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { useChatStore } from "@/store/chatStore";
 import { toast } from "@/store/toastStore";
 import type { Message, ChatSession } from "@/types/chat";
-import api, { isEmailUnverified } from "@/lib/api";
+import api, { isEmailUnverified, refreshAccessToken } from "@/lib/api";
+import { useAuthStore } from "@/store/authStore";
 import { API_BASE_URL } from "@/lib/apiConfig";
 
 export function useChat() {
@@ -143,16 +144,23 @@ export function useChat() {
     abortControllerRef.current = new AbortController();
 
     try {
-      const response = await fetch(`${API_BASE_URL}/chat/${activeSessionId}/message`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          // No manual Authorization header needed, using httpOnly cookies
-        },
-        body: JSON.stringify({ content }),
-        signal: abortControllerRef.current.signal,
-        credentials: 'include' // Important for cookies
-      });
+      // The API is usually on another site, so cookies aren't sent: authenticate
+      // with the access token like every axios call, refreshing it once on 401.
+      const send = (token: string | null) =>
+        fetch(`${API_BASE_URL}/chat/${activeSessionId}/message`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ content }),
+          signal: abortControllerRef.current!.signal,
+          credentials: 'include',
+        });
+      let response = await send(useAuthStore.getState().accessToken);
+      if (response.status === 401) {
+        response = await send(await refreshAccessToken());
+      }
 
       if (!response.ok) throw new Error("Failed to send message");
 
