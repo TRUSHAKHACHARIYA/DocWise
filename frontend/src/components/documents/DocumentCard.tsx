@@ -105,7 +105,7 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
             </div>
             <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                <div 
-                 className="h-full bg-brand-500 transition-all duration-500 rounded-full shadow-[0_0_8px_rgba(46,70,201,0.4)]"
+                 className="h-full bg-brand-500 transition-all duration-500 rounded-full shadow-[0_0_8px_rgba(48,100,232,0.4)]"
                  style={{ width: `${document.progress || 5}%` }}
                />
             </div>

@@ -56,7 +56,7 @@ export default function HeroVisual() {
           <div className="relative border-r border-[rgba(22,32,58,0.08)] p-6">
             <div className="space-y-4">
               <div className="flex justify-end">
-                <div className="max-w-[85%] rounded-lg rounded-tr-none border border-[rgba(46,70,201,0.16)] bg-[var(--cite-light)] p-3 text-[11px] font-semibold text-[var(--ink)]">
+                <div className="max-w-[85%] rounded-lg rounded-tr-none border border-[rgba(48,100,232,0.16)] bg-[var(--cite-light)] p-3 text-[11px] font-semibold text-[var(--ink)]">
                   What termination notice applies under Section 12?
                 </div>
               </div>

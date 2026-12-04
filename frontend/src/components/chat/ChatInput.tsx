@@ -46,7 +46,7 @@ export default function ChatInput({ onSend, isLoading, suggestedPrompts }: ChatI
               key={prompt}
               type="button"
               onClick={() => onSend(prompt)}
-              className="rounded-full border border-[rgba(46,70,201,0.18)] bg-white px-3 py-1.5 text-left text-[11px] font-semibold leading-snug text-[var(--ink-muted)] transition-colors hover:border-[var(--rust)] hover:bg-[var(--rust-light)] hover:text-[var(--ink)]"
+              className="rounded-full border border-[rgba(48,100,232,0.18)] bg-white px-3 py-1.5 text-left text-[11px] font-semibold leading-snug text-[var(--ink-muted)] transition-colors hover:border-[var(--rust)] hover:bg-[var(--rust-light)] hover:text-[var(--ink)]"
             >
               {prompt}
             </button>
@@ -54,7 +54,7 @@ export default function ChatInput({ onSend, isLoading, suggestedPrompts }: ChatI
         </div>
       )}
 
-    <div className="relative rounded-xl border border-[rgba(46,70,201,0.14)] bg-white p-2 pr-4 shadow-[0_18px_40px_-24px_rgba(22,32,58,0.25)] transition-all focus-within:border-[rgba(46,70,201,0.28)] focus-within:ring-2 focus-within:ring-brand-500/10">
+    <div className="relative rounded-xl border border-[rgba(48,100,232,0.14)] bg-white p-2 pr-4 shadow-[0_18px_40px_-24px_rgba(22,32,58,0.25)] transition-all focus-within:border-[rgba(48,100,232,0.28)] focus-within:ring-2 focus-within:ring-brand-500/10">
       <div className="flex items-end gap-2">
         <textarea
           ref={textareaRef}
@@ -74,7 +74,7 @@ export default function ChatInput({ onSend, isLoading, suggestedPrompts }: ChatI
           className={cn(
             "flex h-[48px] w-[48px] items-center justify-center rounded-lg p-3 transition-all",
             isReady
-              ? "bg-[var(--rust)] text-white shadow-lg shadow-[rgba(46,70,201,0.20)] hover:scale-105 hover:bg-[var(--rust-dark)] active:scale-95"
+              ? "bg-[var(--rust)] text-white shadow-lg shadow-[rgba(48,100,232,0.20)] hover:scale-105 hover:bg-[var(--rust-dark)] active:scale-95"
               : "pointer-events-none bg-[rgba(255,255,255,0.72)] text-[var(--ink-faint)] border border-[rgba(22,32,58,0.08)]"
           )}
         >

@@ -1,6 +1,23 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** DocWise mark: a page with a highlighted line, beside the serif wordmark. */
+/** The DocWise logo mark (public/logo.png). */
+export function LogoMark({ size = 28, className }: { size?: number; className?: string }) {
+  // The artwork is 7:8 (width:height); size sets the height.
+  return (
+    <Image
+      src="/logo.png"
+      alt=""
+      aria-hidden="true"
+      width={Math.round((size * 7) / 8)}
+      height={size}
+      priority
+      className={cn("shrink-0 select-none", className)}
+    />
+  );
+}
+
+/** Logo mark beside the serif wordmark. */
 export default function Wordmark({
   inverted = false,
   size = "md",
@@ -12,16 +29,14 @@ export default function Wordmark({
 }) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "relative flex items-end rounded-[3px] border",
-          size === "sm" ? "h-6 w-5" : "h-7 w-6",
-          inverted ? "border-white/70" : "border-[var(--ink)]"
-        )}
-      >
-        <span className={cn("ml-1 rounded-[1px] bg-[var(--highlight)]", size === "sm" ? "mb-1 h-1.5 w-2.5" : "mb-1.5 h-1.5 w-3.5")} />
-      </span>
+      {inverted ? (
+        // On dark backgrounds the blue mark sits on a white tile so it stays legible.
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white">
+          <LogoMark size={size === "sm" ? 20 : 24} />
+        </span>
+      ) : (
+        <LogoMark size={size === "sm" ? 24 : 28} />
+      )}
       <span
         className={cn(
           "font-display font-semibold tracking-tight",

@@ -60,7 +60,7 @@ export default function PDFViewer({
   const searchPluginInstance = searchPlugin({
     onHighlightKeyword: (props) => {
       props.highlightEle.style.backgroundColor = "rgba(238, 243, 106, 0.6)";
-      props.highlightEle.style.outline = "2px solid rgba(46, 70, 201, 0.55)";
+      props.highlightEle.style.outline = "2px solid rgba(48,100,232, 0.55)";
       props.highlightEle.style.borderRadius = "2px";
     },
   });
