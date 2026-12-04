@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { FastifyInstance } from 'fastify';
 import { Plan, Role } from "@prisma/client";
 
@@ -60,8 +61,18 @@ export async function documentRoutes(app: FastifyInstance) {
     }
 
     try {
-      // 1. Upload to S3/R2
-      const { key } = await uploadFile(buffer, data.mimetype, data.filename, userId);
+      // 1. Upload to S3/R2. If storage is unavailable, still process the
+      // document from the uploaded bytes so it can be searched and asked
+      // about; only "open original file" won't be possible.
+      let key: string;
+      let stored = true;
+      try {
+        ({ key } = await uploadFile(buffer, data.mimetype, data.filename, userId));
+      } catch (storageError) {
+        stored = false;
+        key = `unstored/${userId}/${randomUUID()}`;
+        app.log.error({ err: storageError }, 'File storage failed; processing without a stored original');
+      }
 
       // 2. Create database record
       const document = await prisma.document.create({
@@ -82,7 +93,8 @@ export async function documentRoutes(app: FastifyInstance) {
         // The worker downloads the file from storage. Embedding the Buffer
         // here broke processing: BullMQ serialises job data as JSON, so the
         // worker received { type: 'Buffer', data: [...] } instead of bytes.
-        s3Key: key,
+        // Without storage, the bytes travel in the job as compact base64.
+        ...(stored ? { s3Key: key } : { fileBase64: buffer.toString('base64') }),
         mimetype: data.mimetype,
         filename: data.filename
       });
@@ -207,11 +219,13 @@ export async function documentRoutes(app: FastifyInstance) {
     }
 
     try {
-      // 1. Delete from S3/R2
-      await deleteFile(document.s3Key);
+      // 1. Delete from S3/R2 (best effort: a storage outage must not block deletion)
+      if (document.s3Key.startsWith('users/')) {
+        await deleteFile(document.s3Key).catch((err) => app.log.warn({ err }, 'File cleanup failed'));
+      }
       
-      // 2. Delete vectors from Pinecone
-      await deleteVectorsByDocumentId(userId, document.id);
+      // 2. Delete vectors from Pinecone (best effort, like the file above)
+      await deleteVectorsByDocumentId(userId, document.id).catch((err) => app.log.warn({ err }, 'Vector cleanup failed'));
 
       // 3. Delete from DB (cascade deletes chunks if added)
       await prisma.document.delete({ where: { id } });
@@ -259,7 +273,7 @@ export async function documentRoutes(app: FastifyInstance) {
     }
 
     try {
-      await deleteVectorsByDocumentId(userId, document.id);
+      await deleteVectorsByDocumentId(userId, document.id).catch((err) => app.log.warn({ err }, 'Vector cleanup failed'));
       await prisma.chunk.deleteMany({ where: { documentId: document.id } });
       const updated = await prisma.document.update({
         where: { id: document.id },
@@ -324,6 +338,9 @@ export async function documentRoutes(app: FastifyInstance) {
     if (!document) {
       return reply.code(404).send({ error: 'Document not found' });
     }
+    if (document.s3Key.startsWith('unstored/')) {
+      return reply.code(404).send({ error: 'The original file was not stored, so it cannot be opened. You can still ask questions about it.' });
+    }
 
     try {
       const url = await getFileUrl(document.s3Key);
@@ -348,8 +365,8 @@ export async function documentRoutes(app: FastifyInstance) {
 
       // Cleanup files and vectors in parallel
       await Promise.all(documents.map(async (doc) => {
-        await deleteFile(doc.s3Key);
-        await deleteVectorsByDocumentId(userId, doc.id);
+        await deleteFile(doc.s3Key).catch((err) => app.log.warn({ err }, 'File cleanup failed'));
+        await deleteVectorsByDocumentId(userId, doc.id).catch((err) => app.log.warn({ err }, 'Vector cleanup failed'));
       }));
 
       const result = await prisma.document.deleteMany({

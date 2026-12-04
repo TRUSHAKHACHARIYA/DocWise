@@ -18,6 +18,8 @@ export type FileIngestionJob = {
    * so a Buffer arrives in the worker as { type: 'Buffer', data: [...] }.
    */
   buffer?: Buffer | { type: 'Buffer'; data: number[] };
+  /** File bytes as base64, used when object storage was unavailable at upload. */
+  fileBase64?: string;
   mimetype: string;
   filename: string;
 };
@@ -26,6 +28,7 @@ export async function loadFileBytes(job: FileIngestionJob): Promise<Buffer> {
   if (job.buffer) {
     return Buffer.isBuffer(job.buffer) ? job.buffer : Buffer.from(job.buffer.data);
   }
+  if (job.fileBase64) return Buffer.from(job.fileBase64, 'base64');
   if (job.s3Key) return downloadFile(job.s3Key);
   throw new Error('Ingestion job has neither a stored file key nor file data');
 }

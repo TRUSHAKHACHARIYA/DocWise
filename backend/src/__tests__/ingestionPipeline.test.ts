@@ -37,6 +37,14 @@ describe("ingestion job file bytes", () => {
     expect(downloadFile).toHaveBeenCalledWith("users/u/documents/x.pdf");
     expect(bytes.toString()).toBe("%PDF-1.4 stored bytes");
   });
+
+  it("uses base64 bytes carried in the job when storage was unavailable at upload", async () => {
+    const { loadFileBytes } = await import("../services/queue");
+    const original = Buffer.from("%PDF-1.4 unstored bytes");
+    const bytes = await loadFileBytes({ documentId: "d", userId: "u", fileBase64: original.toString("base64"), mimetype: "application/pdf", filename: "a.pdf" });
+    expect(bytes.equals(original)).toBe(true);
+    expect(downloadFile).not.toHaveBeenCalled();
+  });
 });
 
 describe("vector store", () => {

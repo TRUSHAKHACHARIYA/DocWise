@@ -27,7 +27,13 @@ export async function processTextIngestion(
     // already wrote so retries don't produce duplicate chunk rows or leave
     // stale vectors behind when the new run produces fewer chunks.
     await prisma.chunk.deleteMany({ where: { documentId } });
-    await deleteVectorsByDocumentId(userId, documentId);
+    // Best effort: the vector store being unavailable must not stop the text
+    // from being saved (keyword search still works from the database).
+    try {
+      await deleteVectorsByDocumentId(userId, documentId);
+    } catch (err: any) {
+      logger.warn(`Could not clear old vectors for ${documentId}`, { error: err?.message });
+    }
 
     await prisma.document.update({
       where: { id: documentId },
@@ -65,23 +71,32 @@ export async function processTextIngestion(
         data: { detailedStatus: 'Generating embeddings...', progress: 40 }
       });
 
-      const chunkTexts = allChunks.map(c => c.text);
-      logger.info(`Generating embeddings for ${allChunks.length} chunks...`);
-      const embeddings = await embedChunks(chunkTexts);
+      // Semantic search needs embeddings + the vector store. If either is
+      // misconfigured or down, keep going: chunks are still saved and the
+      // retriever falls back to keyword search over them.
+      let semanticIndexed = true;
+      try {
+        const chunkTexts = allChunks.map(c => c.text);
+        logger.info(`Generating embeddings for ${allChunks.length} chunks...`);
+        const embeddings = await embedChunks(chunkTexts);
 
-      const vectors = allChunks.map((chunk, idx) => ({
-        id: `${documentId}_chunk_${idx}`,
-        values: embeddings[idx],
-        metadata: {
-          documentId,
-          userId,
-          text: chunk.text,
-          startIndex: chunk.startIndex,
-          pageNumber: chunk.pageNumber
-        }
-      }));
+        const vectors = allChunks.map((chunk, idx) => ({
+          id: `${documentId}_chunk_${idx}`,
+          values: embeddings[idx],
+          metadata: {
+            documentId,
+            userId,
+            text: chunk.text,
+            startIndex: chunk.startIndex,
+            pageNumber: chunk.pageNumber
+          }
+        }));
 
-      await upsertVectors(userId, vectors);
+        await upsertVectors(userId, vectors);
+      } catch (err: any) {
+        semanticIndexed = false;
+        logger.warn(`Semantic indexing failed for ${documentId}; using keyword search only`, { error: err?.message });
+      }
 
       await prisma.document.update({
         where: { id: documentId },
@@ -102,7 +117,7 @@ export async function processTextIngestion(
         where: { id: documentId },
         data: {
           status: 'READY',
-          detailedStatus: 'Complete',
+          detailedStatus: semanticIndexed ? 'Complete' : 'Complete (keyword search only)',
           progress: 100,
           chunkCount: allChunks.length,
           pageCount,

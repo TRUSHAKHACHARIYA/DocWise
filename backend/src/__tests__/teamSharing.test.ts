@@ -96,6 +96,16 @@ describe("team sharing", () => {
     expect(chunks.map((c) => c.documentName)).toContain("msa.pdf"); // keyword leg finds A's chunk too
   });
 
+  it("falls back to keyword search when semantic search is down", async () => {
+    queryVectors.mockRejectedValueOnce(new Error("pinecone down"));
+    const chunks = await retrieveRelevantChunks(B.id, "termination notice", 5, [sharedDoc]);
+    expect(chunks.map((c) => c.text)).toContain("Termination requires 45 days notice.");
+    // Even a question with no keyword overlap gets passages from the document.
+    queryVectors.mockRejectedValueOnce(new Error("pinecone down"));
+    const loose = await retrieveRelevantChunks(B.id, "zzz qqq", 5, [sharedDoc]);
+    expect(loose.length).toBeGreaterThan(0);
+  });
+
   it("an editor can add folders and their own documents", async () => {
     expect((await request(app.server).patch(`/api/workspaces/${workspaceId}/members/${memberId}`).set(as(B)).send({ role: "EDITOR" })).status).toBe(404);
     await request(app.server).patch(`/api/workspaces/${workspaceId}/members/${memberId}`).set(as(A)).send({ role: "EDITOR" }).expect(200);

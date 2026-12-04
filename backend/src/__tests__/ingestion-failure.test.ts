@@ -40,11 +40,13 @@ vi.mock("../utils/logger", () => ({
 }));
 
 describe("processTextIngestion", () => {
-  it("rethrows ingestion errors and leaves the final status to the queue", async () => {
-    await expect(processTextIngestion("user-1", "doc-1", "hello world")).rejects.toThrow("embedding failed");
+  it("still makes the document READY (keyword search only) when embedding fails", async () => {
+    await processTextIngestion("user-1", "doc-1", "hello world");
 
-    // The queue (processIngestionData) decides between "retrying" and FAILED,
-    // so the service itself must not mark the document FAILED early.
+    expect(prisma.chunk.createMany).toHaveBeenCalled();
+    expect(prisma.document.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "READY", detailedStatus: "Complete (keyword search only)" }) }),
+    );
     expect(prisma.document.update).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "FAILED" }) }));
   });
 });
