@@ -246,7 +246,13 @@ export async function chatRoutes(app: FastifyInstance) {
       : 'You are DocWise, an intelligent assistant. Only use the provided context to answer questions.';
     const { messages } = await buildPrompt(systemPrompt, history, content, chunks, session.sourceOnly);
 
-    // Set up SSE headers
+    // Set up SSE headers. Writing to reply.raw bypasses Fastify's reply, so
+    // copy the headers plugins already set (CORS, security) or the browser
+    // blocks the stream when the frontend is on another site.
+    reply.hijack();
+    for (const [name, value] of Object.entries(reply.getHeaders())) {
+      if (value !== undefined) reply.raw.setHeader(name, value as any);
+    }
     reply.raw.setHeader('Content-Type', 'text/event-stream');
     reply.raw.setHeader('Cache-Control', 'no-cache');
     reply.raw.setHeader('Connection', 'keep-alive');
