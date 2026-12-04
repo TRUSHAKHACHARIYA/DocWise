@@ -33,8 +33,8 @@ export default function CitationPanel({
     >
       <div className="flex items-center justify-between border-b border-[rgba(22,32,58,0.08)] px-5 py-4">
         <div>
-          <h4 className="text-sm font-semibold text-[var(--ink)]">Sources &amp; evidence</h4>
-          <p className="mt-0.5 text-[10px] font-bold text-[var(--ink-faint)]">
+          <h4 className="text-sm font-semibold text-[var(--ink)]">Sources</h4>
+          <p className="mt-0.5 text-xs text-[var(--ink-faint)]">
             {sources.length} citation{sources.length === 1 ? "" : "s"}
           </p>
         </div>

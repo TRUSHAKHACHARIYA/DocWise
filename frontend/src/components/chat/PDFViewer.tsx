@@ -1,7 +1,7 @@
 "use client";
 
 import { X, Search } from "lucide-react";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Viewer, Worker } from "@react-pdf-viewer/core";
 import { defaultLayoutPlugin } from "@react-pdf-viewer/default-layout";
 import { searchPlugin } from "@react-pdf-viewer/search";
@@ -54,17 +54,16 @@ export default function PDFViewer({
   const [isLoading, setIsLoading] = useState(true);
   const [documentLoaded, setDocumentLoaded] = useState(false);
 
-  const searchPluginInstance = useMemo(
-    () =>
-      searchPlugin({
-        onHighlightKeyword: (props) => {
-          props.highlightEle.style.backgroundColor = "rgba(194, 91, 58, 0.35)";
-          props.highlightEle.style.outline = "2px solid rgba(194, 91, 58, 0.85)";
-          props.highlightEle.style.borderRadius = "2px";
-        },
-      }),
-    []
-  );
+  // searchPlugin() is itself a hook (it calls React hooks internally), so it
+  // must run at the top level of the component. Wrapping it in useMemo nests
+  // hooks inside a hook, which crashes React 19 when a citation is opened.
+  const searchPluginInstance = searchPlugin({
+    onHighlightKeyword: (props) => {
+      props.highlightEle.style.backgroundColor = "rgba(238, 243, 106, 0.6)";
+      props.highlightEle.style.outline = "2px solid rgba(46, 70, 201, 0.55)";
+      props.highlightEle.style.borderRadius = "2px";
+    },
+  });
 
   const { highlight, jumpToNextMatch } = searchPluginInstance;
   const defaultLayoutPluginInstance = defaultLayoutPlugin();

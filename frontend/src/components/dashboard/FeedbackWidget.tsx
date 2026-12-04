@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { MessageSquarePlus, X, Send, Loader2, Sparkles, AlertCircle, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Button from "@/components/ui/Button";
@@ -8,6 +9,9 @@ import api from "@/lib/api";
 import { toast } from "@/store/toastStore";
 
 export default function FeedbackWidget() {
+  const pathname = usePathname();
+  // The Ask page uses the whole screen for the chat and sources panel.
+  const onAskPage = pathname === "/chat";
   const [isOpen, setIsOpen] = useState(false);
   const [type, setType] = useState<"BUG" | "FEATURE" | "PRAISE">("PRAISE");
   const [content, setContent] = useState("");
@@ -29,6 +33,8 @@ export default function FeedbackWidget() {
       setIsSubmitting(false);
     }
   };
+
+  if (onAskPage) return null;
 
   return (
     <div className="fixed bottom-8 right-8 z-50 flex flex-col items-end gap-4">
