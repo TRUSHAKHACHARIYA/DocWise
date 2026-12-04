@@ -1,5 +1,34 @@
 @import "tailwindcss";
 
+/* shadcn/ui semantic colours, mapped onto the DocWise palette.
+   Components in src/components/shadcn use these names. */
+@theme inline {
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--sheet);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--sheet);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #eef0f4;
+  --color-secondary-foreground: var(--ink);
+  --color-muted: #eef0f4;
+  --color-muted-foreground: var(--slate);
+  --color-accent: var(--cite-light);
+  --color-accent-foreground: var(--cite-dark);
+  --color-destructive: #b42318;
+  --color-border: var(--rule);
+  --color-input: var(--rule);
+  --color-ring: var(--cite);
+  --color-highlight: var(--highlight);
+  --color-cite: var(--cite);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+
 :root {
   /* Palette: paper, ink, citation blue, highlighter.
      Legacy names (cream, rust, sage) are kept as aliases so every

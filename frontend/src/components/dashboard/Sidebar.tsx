@@ -18,12 +18,17 @@ import { useUsage } from "@/hooks/useUsage";
 import { cn } from "@/lib/utils";
 import Avatar from "@/components/ui/Avatar";
 import Wordmark from "@/components/ui/Wordmark";
+import { Progress } from "@/components/shadcn/progress";
 
-const navItems = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+// The three things people come to do, then the extras.
+const primaryNav = [
+  { name: "Home", href: "/dashboard", icon: LayoutDashboard },
   { name: "Documents", href: "/documents", icon: Files },
-  { name: "Chat", href: "/chat", icon: MessageSquare },
-  { name: "Compare", href: "/compare", icon: GitCompare },
+  { name: "Ask", href: "/chat", icon: MessageSquare },
+];
+
+const secondaryNav = [
+  { name: "Compare documents", href: "/compare", icon: GitCompare },
   { name: "Workspaces", href: "/workspaces", icon: FolderOpen },
   { name: "Billing", href: "/billing", icon: Zap },
   { name: "Settings", href: "/settings", icon: Settings },
@@ -46,6 +51,28 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
+  const renderItem = (item: (typeof primaryNav)[number]) => {
+    const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    const Icon = item.icon;
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        className={cn(
+          "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+          isActive
+            ? "bg-[var(--paper)] text-[var(--ink)] before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[var(--cite)]"
+            : "text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--ink)]"
+        )}
+        aria-current={isActive ? "page" : undefined}
+      >
+        <Icon size={17} strokeWidth={1.75} className={cn(isActive ? "text-[var(--ink)]" : "text-[var(--ink-faint)]")} />
+        <span>{item.name}</span>
+      </Link>
+    );
+  };
+
   return (
     <>
     {mobileOpen && (
@@ -67,27 +94,12 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
 
       <nav className="flex-1 px-3 py-4">
         <div className="space-y-0.5">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-[var(--paper)] text-[var(--ink)] before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[var(--cite)]"
-                    : "text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--ink)]"
-                )}
-                aria-current={isActive ? "page" : undefined}
-              >
-                <Icon size={17} strokeWidth={1.75} className={cn(isActive ? "text-[var(--ink)]" : "text-[var(--ink-faint)]")} />
-                <span>{item.name}</span>
-              </Link>
-            );
-          })}
+          {primaryNav.map(renderItem)}
+        </div>
+        <div className="my-4 border-t border-[var(--rule)]" />
+        <p className="mb-1.5 px-3 text-xs text-[var(--slate-faint)]">More</p>
+        <div className="space-y-0.5">
+          {secondaryNav.map(renderItem)}
         </div>
 
         <div className="mt-8 rounded-lg border border-[var(--rule)] bg-[var(--paper)] p-4">
@@ -95,9 +107,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
             <span className="text-xs font-medium text-[var(--ink-muted)]">Questions this month</span>
             <span className="text-xs font-semibold tabular-nums text-[var(--ink)]">{questionPercentage}%</span>
           </div>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--rule)]">
-            <div className="h-full rounded-full bg-[var(--cite)]" style={{ width: `${questionPercentage}%` }} />
-          </div>
+          <Progress value={questionPercentage} aria-label="Questions used this month" />
           <p className="mt-2 text-xs tabular-nums text-[var(--ink-muted)]">
             {usage?.questionsUsed || 0} / {usage?.questionsLimit || 20} questions
           </p>

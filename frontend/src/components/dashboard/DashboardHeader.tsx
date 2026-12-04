@@ -17,9 +17,16 @@ export default function DashboardHeader({ onMenuClick }: { onMenuClick?: () => v
     router.push(q ? `/documents?q=${encodeURIComponent(q)}` : "/documents");
   };
 
+  const titles: Record<string, string> = {
+    dashboard: "Home",
+    chat: "Ask",
+    compare: "Compare documents",
+    developer: "Developer settings",
+  };
+
   const getPageTitle = () => {
-    const segment = pathname.split("/").filter(Boolean).pop() || "Dashboard";
-    return segment.charAt(0).toUpperCase() + segment.slice(1);
+    const segment = pathname.split("/").filter(Boolean).pop() || "dashboard";
+    return titles[segment] ?? segment.charAt(0).toUpperCase() + segment.slice(1);
   };
 
   return (

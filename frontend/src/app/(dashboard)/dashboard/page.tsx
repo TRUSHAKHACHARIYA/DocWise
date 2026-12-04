@@ -1,246 +1,437 @@
 "use client";
 
-import { 
-  FileText, 
-  MessageSquare, 
-  Clock, 
-  ShieldCheck, 
-  Plus, 
-  ArrowRight,
-  TrendingUp,
-  FileCheck2,
-  BrainCircuit
-} from "lucide-react";
 import Link from "next/link";
-import { useEffect } from "react";
-import { useSearchParams } from "next/navigation";
-import StatCard from "@/components/dashboard/StatCard";
-import Button from "@/components/ui/Button";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Check, FileText, FolderOpen, Loader2, MessageSquare, MoreHorizontal, Plus, Sparkles, Upload } from "lucide-react";
+import { Badge } from "@/components/shadcn/badge";
+import { Button } from "@/components/shadcn/button";
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/shadcn/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/shadcn/dropdown-menu";
+import { Progress } from "@/components/shadcn/progress";
+import { Textarea } from "@/components/shadcn/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
 import Skeleton from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useChat } from "@/hooks/useChat";
 import { useDocuments } from "@/hooks/useDocuments";
-import { useUsage } from "@/hooks/useUsage";
+import { suggestedPromptsFor } from "@/lib/onboarding";
 import { toast } from "@/store/toastStore";
 
+const ACCEPTED_TYPES = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/plain",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+];
+const MAX_BYTES = 10 * 1024 * 1024;
+
+function timeAgo(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const minutes = Math.round(diff / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days} d ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
 export default function DashboardPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
-  const { sessions, fetchSessions, isLoading: chatLoading } = useChat();
-  const { documents, loadDocuments, isLoading: docsLoading } = useDocuments();
-  const { usage, fetchUsage, isLoading: usageLoading } = useUsage();
+  const { sessions, fetchSessions, setActiveSessionId, isLoading: chatLoading } = useChat();
+  const { documents, loadDocuments, uploadDocument, loadSampleDocuments, isLoading: docsLoading } = useDocuments();
+
+  const [question, setQuestion] = useState("");
+  const [pickedIds, setPickedIds] = useState<string[] | null>(null); // null = all ready documents
+  const [uploading, setUploading] = useState(0);
+  const [loadingSamples, setLoadingSamples] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const questionRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     fetchSessions();
     loadDocuments();
-    fetchUsage();
-
     if (searchParams.get("billing_success")) {
-      toast.success("Upgrade Successful!", "Welcome to your new plan. Your limits have been updated.");
+      toast.success("Plan upgraded", "Your new limits are active.");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
-  const isLoading = chatLoading || docsLoading || usageLoading;
-  const recentChats = sessions.slice(0, 3);
-  const recentDocs = documents.slice(0, 3);
-  const readyDocs = documents.filter((doc) => doc.status === "READY").length;
-  const processingDocs = documents.filter((doc) => doc.status === "PROCESSING").length;
+  const readyDocs = useMemo(() => documents.filter((d) => d.status === "READY"), [documents]);
+  const selectedIds = pickedIds ?? readyDocs.map((d) => d.id);
+  const selectedNames = readyDocs.filter((d) => selectedIds.includes(d.id)).map((d) => d.name);
+  const prompts = suggestedPromptsFor(selectedNames).slice(0, 3);
+  const hasDocuments = documents.length > 0;
+  const firstName = user?.name?.split(" ")[0];
 
-  return (
-    <div className="space-y-10">
-      {/* Welcome Section */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          {isLoading ? (
-            <Skeleton variant="text" className="w-48 h-10 mb-2" />
-          ) : (
-            <h2 className="text-3xl font-extrabold text-[var(--ink)] tracking-tight">
-              Hi, {user?.name || "there"}! 👋
-            </h2>
+  const toggleDoc = (id: string) => {
+    const current = selectedIds;
+    setPickedIds(current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  };
+
+  const ask = (text: string, ids: string[]) => {
+    const q = text.trim();
+    if (!q) {
+      questionRef.current?.focus();
+      return;
+    }
+    if (ids.length === 0) {
+      toast.error("Pick a document", "Choose at least one ready document to ask about.");
+      return;
+    }
+    const params = new URLSearchParams({ docs: ids.join(","), q });
+    router.push(`/chat?${params.toString()}`);
+  };
+
+  const uploadFiles = async (files: File[]) => {
+    const valid = files.filter((file) => {
+      if (!ACCEPTED_TYPES.includes(file.type)) {
+        toast.error("File type not supported", `${file.name}: use PDF, Word, text or an image.`);
+        return false;
+      }
+      if (file.size > MAX_BYTES) {
+        toast.error("File too large", `${file.name} is over 10 MB.`);
+        return false;
+      }
+      return true;
+    });
+    if (!valid.length) return;
+    setUploading((n) => n + valid.length);
+    for (const file of valid) {
+      try {
+        await uploadDocument(file);
+      } catch {
+        // uploadDocument already shows the reason.
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    uploadFiles(Array.from(e.dataTransfer.files));
+  };
+
+  const trySamples = async () => {
+    setLoadingSamples(true);
+    try {
+      await loadSampleDocuments();
+    } catch {
+      // toast shown by the hook
+    } finally {
+      setLoadingSamples(false);
+    }
+  };
+
+  const openChat = (id: string) => {
+    setActiveSessionId(id);
+    router.push("/chat");
+  };
+
+  const fileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      multiple
+      accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp"
+      className="hidden"
+      onChange={(e) => {
+        if (e.target.files) uploadFiles(Array.from(e.target.files));
+        e.target.value = "";
+      }}
+    />
+  );
+
+  /* ---------- First run: no documents yet ---------- */
+  if (!docsLoading && !hasDocuments) {
+    return (
+      <div className="mx-auto max-w-2xl py-6">
+        {fileInput}
+        <h2 className="font-display text-4xl font-medium leading-tight">
+          {firstName ? `Welcome, ${firstName}.` : "Welcome."} Add a document to get started.
+        </h2>
+        <p className="mt-3 text-[var(--slate)]">
+          Once it&apos;s uploaded you can ask it questions in plain language. Each answer shows the passage it came from.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          className={cn(
+            "mt-8 flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors",
+            dragging ? "border-cite bg-accent" : "border-border bg-card hover:border-muted-foreground/50"
           )}
-          <p className="text-[var(--slate)] font-medium mt-1">
-            Here's what's happening with your documents today.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/chat">
-            <Button variant="outline" className="gap-2">
-              <MessageSquare size={18} />
-              New Chat
-            </Button>
-          </Link>
-          <Link href="/documents">
-            <Button className="gap-2 shadow-lg shadow-brand-200">
-              <Plus size={18} />
-              Upload Document
-            </Button>
-          </Link>
+        >
+          {uploading > 0 ? (
+            <Loader2 size={28} className="animate-spin text-[var(--cite)]" />
+          ) : (
+            <Upload size={28} strokeWidth={1.5} className="text-[var(--slate)]" />
+          )}
+          <span className="mt-4 text-base font-semibold">
+            {uploading > 0 ? "Uploading…" : "Drop a file here, or click to choose one"}
+          </span>
+          <span className="mt-1 text-sm text-[var(--slate)]">PDF, Word, text or image, up to 10 MB</span>
+        </button>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-[var(--slate)]">
+          <span>No document handy?</span>
+          <Button variant="outline" size="sm" onClick={trySamples} disabled={loadingSamples}>
+            {loadingSamples ? <Loader2 className="animate-spin" /> : <Sparkles />}
+            Try two sample documents
+          </Button>
         </div>
       </div>
+    );
+  }
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard 
-          title="Documents" 
-          value={usageLoading ? "..." : usage?.docsUploaded || 0} 
-          icon={<FileText size={24} />} 
-          description="Total uploaded"
-          color="brand"
-        />
-        <StatCard 
-          title="Questions" 
-          value={usageLoading ? "..." : usage?.questionsUsed || 0} 
-          icon={<BrainCircuit size={24} />} 
-          description="AI interactions"
-          color="purple"
-        />
-        <StatCard 
-          title="Ready to search" 
-          value={docsLoading ? "..." : `${readyDocs}/${documents.length}`} 
-          icon={<ShieldCheck size={24} />} 
-          description={processingDocs > 0 ? `${processingDocs} still processing` : "Indexed with citations"}
-          color="emerald"
-        />
-        <StatCard 
-          title="Limit" 
-          value={usageLoading ? "..." : usage?.questionsLimit || 20} 
-          icon={<Clock size={24} />} 
-          description="Monthly quota"
-          color="amber"
-        />
-      </div>
+  /* ---------- Normal home ---------- */
+  return (
+    <div className="mx-auto min-w-0 max-w-5xl space-y-10">
+      {fileInput}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Chats */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-[var(--ink)] flex items-center gap-2">
-              <TrendingUp size={20} className="text-brand-500" />
-              Recent Conversations
-            </h3>
-            <Link href="/chat" className="text-sm font-semibold text-brand-600 hover:text-brand-700 transition-colors">
-              View all
-            </Link>
-          </div>
+      {/* Ask */}
+      <section aria-labelledby="ask-heading">
+        <h2 id="ask-heading" className="font-display text-3xl font-medium sm:text-4xl">
+          {firstName ? `What do you want to know, ${firstName}?` : "What do you want to know?"}
+        </h2>
 
-          <div className="grid gap-4">
-            {chatLoading ? (
-              [1, 2, 3].map(i => <Skeleton key={i} className="h-20" />)
-            ) : (
-              recentChats.map((chat) => (
-                <Link 
-                  key={chat.id} 
-                  href="/chat"
-                  className="group p-4 bg-white border border-slate-200 rounded-lg flex items-center justify-between hover:border-brand-300 hover:shadow-md transition-all duration-300"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-brand-50 flex items-center justify-center text-[var(--slate)] group-hover:text-brand-600 transition-colors">
-                      <MessageSquare size={20} />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-[var(--ink)] group-hover:text-brand-600 transition-colors truncate max-w-[200px]">
-                        {chat.title}
-                      </h4>
-                      <p className="text-xs text-[var(--slate)] font-medium">
-                        {new Date(chat.updatedAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight size={18} className="text-slate-300 group-hover:text-brand-500 transition-all group-hover:translate-x-1" />
-                </Link>
-              ))
-            )}
-            {!chatLoading && recentChats.length === 0 && (
-              <div className="p-8 text-center bg-slate-50 rounded-lg border-2 border-dashed border-slate-200 text-[var(--slate-faint)] font-bold text-sm">
-                No conversations yet. Start chatting now!
-              </div>
-            )}
-          </div>
-        </div>
+        <Card className="mt-5 p-3 shadow-[0_12px_32px_-24px_rgba(22,32,58,0.4)] focus-within:border-cite">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(question, selectedIds);
+          }}
+        >
+          <label htmlFor="question" className="sr-only">Your question</label>
+          <Textarea
+            id="question"
+            ref={questionRef}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                ask(question, selectedIds);
+              }
+            }}
+            rows={3}
+            placeholder="Ask a question about your documents…"
+            className="px-2 py-1.5 leading-7"
+          />
 
-        {/* Quick Document Status / Uploads */}
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-[var(--ink)] flex items-center gap-2">
-              <FileCheck2 size={20} className="text-emerald-500" />
-              Recent Documents
-            </h3>
-            <Link href="/documents" className="text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition-colors">
-              Manage
-            </Link>
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 flex flex-col">
-            {docsLoading ? (
-              [1, 2, 3].map(i => <Skeleton key={i} className="h-14 mx-4 my-2" />)
-            ) : (
-              recentDocs.map((doc) => (
-                <div key={doc.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                  <div className="flex items-center gap-3 overflow-hidden">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0">
-                      <FileText size={16} />
-                    </div>
-                    <div className="min-w-0">
-                      <h5 className="text-sm font-bold text-[var(--ink)] truncate">
-                        {doc.name}
-                      </h5>
-                      <p className="text-[10px] text-[var(--slate)] font-bold">{doc.size}</p>
-                    </div>
-                  </div>
-                  <span className={cn(
-                    "text-[10px] font-semibold px-2 py-0.5 rounded-full   leading-none shrink-0",
-                    doc.status === 'READY' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                  )}>
-                    {doc.status.toLowerCase()}
-                  </span>
-                </div>
-              ))
-            )}
-            {!docsLoading && recentDocs.length === 0 && (
-              <div className="p-8 text-center text-[var(--slate-faint)] font-bold text-xs">
-                No documents uploaded.
-              </div>
-            )}
-            <Link 
-              href="/documents" 
-              className="p-4 bg-slate-50/50 hover:bg-slate-100 text-center text-sm font-bold text-[var(--slate)] transition-colors"
-            >
-              Upload more documents
-            </Link>
-          </div>
-
-          {/* Upgrade Prompt */}
-          <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl p-6 text-white relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-              <Zap size={80} className="fill-white" />
+          <div className="flex flex-col gap-3 border-t border-[var(--rule)] px-1 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs text-[var(--slate)]">Asking</span>
+              {readyDocs.length === 0 && (
+                <span className="text-xs text-[var(--slate)]">Your documents are still being read…</span>
+              )}
+              {readyDocs.map((doc) => {
+                const on = selectedIds.includes(doc.id);
+                return (
+                  <button
+                    key={doc.id}
+                    type="button"
+                    onClick={() => toggleDoc(doc.id)}
+                    aria-pressed={on}
+                    title={doc.name}
+                    className={cn(
+                      "inline-flex max-w-[14rem] items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors",
+                      on
+                        ? "border-[var(--cite)] bg-[var(--cite-light)] text-[var(--ink)]"
+                        : "border-[var(--rule)] text-[var(--slate)] hover:border-[var(--slate-faint)]"
+                    )}
+                  >
+                    {on ? <Check size={12} className="shrink-0 text-[var(--cite)]" /> : <FileText size={12} className="shrink-0" />}
+                    <span className="truncate">{doc.name}</span>
+                  </button>
+                );
+              })}
             </div>
-            <h4 className="text-lg font-bold mb-2 relative z-10">Running low on credits?</h4>
-            <p className="text-[var(--slate-faint)] text-sm mb-4 relative z-10">Get unlimited questions and multi-document chat with Pro.</p>
-            <Link href="/billing">
-              <Button className="w-full bg-white text-[var(--ink)] hover:bg-slate-100 font-bold border-none relative z-10">
-                Upgrade Now
-              </Button>
-            </Link>
+            <Button type="submit" className="px-5" disabled={readyDocs.length === 0}>
+              Ask
+            </Button>
           </div>
-        </div>
+        </form>
+        </Card>
+
+        {readyDocs.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {prompts.map((p) => (
+              <Button
+                key={p}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => ask(p, selectedIds)}
+                className="h-auto max-w-full whitespace-normal py-1.5 text-left text-sm font-normal text-muted-foreground hover:border-cite hover:text-foreground"
+              >
+                {p}
+              </Button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr]">
+        {/* Documents */}
+        <Card
+          aria-labelledby="docs-heading"
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          className={cn("min-w-0 transition-colors", dragging && "border-cite bg-accent/40")}
+        >
+          <CardHeader>
+            <CardTitle id="docs-heading">
+              Your documents
+              <span className="ml-2 font-normal tabular-nums text-muted-foreground">{documents.length}</span>
+            </CardTitle>
+            <CardAction>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                    {uploading > 0 ? <Loader2 className="animate-spin" /> : <Plus />}
+                    {uploading > 0 ? "Uploading…" : "Upload"}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>PDF, Word, text or image, up to 10 MB. You can also drop files on this card.</TooltipContent>
+              </Tooltip>
+            </CardAction>
+          </CardHeader>
+
+          <CardContent>
+            <ul className="divide-y divide-border">
+              {docsLoading && documents.length === 0
+                ? [1, 2, 3].map((i) => (
+                    <li key={i} className="px-5 py-3.5">
+                      <Skeleton className="h-5 w-2/3" />
+                    </li>
+                  ))
+                : documents.slice(0, 6).map((doc) => (
+                    <li key={doc.id} className="flex items-center gap-3 py-3 pl-5 pr-3">
+                      <FileText size={18} strokeWidth={1.5} className="shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium" title={doc.name}>{doc.name}</p>
+                        {doc.status === "PROCESSING" ? (
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <Progress value={doc.progress ?? 0} className="max-w-40" aria-label={`Reading ${doc.name}`} />
+                            <span className="text-xs tabular-nums text-muted-foreground">{doc.progress ?? 0}%</span>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            {doc.pageCount ? `${doc.pageCount} pages, ` : ""}
+                            {doc.size}
+                          </p>
+                        )}
+                      </div>
+
+                      {doc.status === "READY" && <Badge variant="success">Ready</Badge>}
+                      {doc.status === "PROCESSING" && <Badge variant="pending">Reading</Badge>}
+                      {doc.status === "FAILED" && <Badge variant="destructive">Couldn&apos;t read</Badge>}
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${doc.name}`}>
+                            <MoreHorizontal />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            disabled={doc.status !== "READY"}
+                            onSelect={() => {
+                              setPickedIds([doc.id]);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                              setTimeout(() => questionRef.current?.focus(), 300);
+                            }}
+                          >
+                            <MessageSquare />
+                            Ask about this document
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => router.push("/documents")}>
+                            <FolderOpen />
+                            Open in Documents
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </li>
+                  ))}
+            </ul>
+          </CardContent>
+
+          <CardFooter>
+            <span className="inline-flex items-center gap-1.5">
+              <Upload size={12} />
+              Drop files here to upload
+            </span>
+            <Button variant="link" size="sm" className="h-auto px-0 text-xs text-foreground" asChild>
+              <Link href="/documents">Manage all documents</Link>
+            </Button>
+          </CardFooter>
+        </Card>
+
+        {/* Conversations */}
+        <Card aria-labelledby="chats-heading" className="min-w-0">
+          <CardHeader>
+            <CardTitle id="chats-heading">Recent conversations</CardTitle>
+            <CardAction>
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/chat">See all</Link>
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            {chatLoading && sessions.length === 0 ? (
+              <div className="space-y-3 p-5">
+                {[1, 2, 3].map((i) => <Skeleton key={i} className="h-5 w-3/4" />)}
+              </div>
+            ) : sessions.length === 0 ? (
+              <div className="px-5 py-10 text-center text-sm text-muted-foreground">
+                Your questions and answers will appear here.
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {sessions.slice(0, 6).map((chat) => (
+                  <li key={chat.id}>
+                    <button
+                      type="button"
+                      onClick={() => openChat(chat.id)}
+                      className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60 focus-visible:outline-none"
+                    >
+                      <MessageSquare size={16} strokeWidth={1.5} className="shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate text-sm">{chat.title}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(chat.updatedAt)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
 }
-
-const Zap = ({ size, className }: { size: number, className?: string }) => (
-  <svg 
-    width={size} 
-    height={size} 
-    viewBox="0 0 24 24" 
-    fill="none" 
-    stroke="currentColor" 
-    strokeWidth="2" 
-    strokeLinecap="round" 
-    strokeLinejoin="round" 
-    className={className}
-  >
-    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-  </svg>
-);

@@ -178,18 +178,17 @@ export default function DocumentsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-extrabold text-[var(--ink)] tracking-tight">Your Knowledge Base</h2>
+          <h2 className="font-display text-3xl font-medium text-[var(--ink)]">Your documents</h2>
           <p className="text-[var(--slate)] font-medium mt-1">
-            {isLoading ? "Fetching library..." : `${folderLabel(folderFilter, folders)} — upload and organize your knowledge base.`}
+            {isLoading ? "Loading your documents…" : `${folderLabel(folderFilter, folders)}. Upload files here, then ask questions about them.`}
           </p>
         </div>
         <Button 
           onClick={() => setShowUpload(!showUpload)} 
-          className="gap-2 shadow-lg shadow-brand-200"
-          size="lg"
+          className="gap-2"
         >
           <Plus size={20} />
-          {showUpload ? "Collapse Upload" : "Add Documents"}
+          {showUpload ? "Close upload" : "Upload documents"}
         </Button>
       </div>
 
@@ -337,7 +336,7 @@ export default function DocumentsPage() {
           <p className="text-[var(--slate)] font-medium max-w-xs mb-8 text-[10px] leading-relaxed">
             {searchQuery 
               ? `We couldn't find anything matching "${searchQuery}" in your current library.`
-              : "Upload documents to start chatting with your private AI knowledge base."}
+              : "Upload a document to start asking questions about it."}
           </p>
           {!searchQuery && (
             <Button onClick={() => setShowUpload(true)} className="gap-2 shadow-xl shadow-brand-100">

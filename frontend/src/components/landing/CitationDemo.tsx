@@ -71,7 +71,7 @@ export default function CitationDemo() {
         <div className="flex items-center gap-2">
           <FileText size={14} className="text-[var(--slate-faint)]" />
           <span className="font-medium text-[var(--ink)]">Northwind MSA (2026).pdf</span>
-          <span className="hidden text-[var(--slate-faint)] sm:inline">and 2 other documents</span>
+
         </div>
         <span className="tabular-nums">
           Showing page {citations[active].page}

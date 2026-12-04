@@ -117,7 +117,7 @@ export default function DocumentCard({ document, onDelete, isSelected, onSelect,
         <Badge variant={
           isReady ? "success" : isProcessing ? "warning" : "danger"
         }>
-          {document.status}
+          {isReady ? "Ready to ask" : isProcessing ? "Reading…" : "Couldn't read"}
         </Badge>
         <span className="text-[10px] font-bold text-[var(--slate-faint)]">{document.uploadedAt}</span>
       </div>
