@@ -39,7 +39,7 @@ Every Vercel and Railway deploy of `main` between 4 Dec and 15 Dec built and sta
 - [ ] Remove `jinish-patel`'s access to the repo, or have them secure their account and computer (password, 2FA, revoke tokens)
 - [ ] Protect `main`: require pull requests, block force pushes, and require the `quality` and `validate` checks to pass
 - [ ] Redeploy Vercel and Railway from `main` at or after `c24ea27` and confirm the old deployments are no longer serving
-- [ ] Delete or restore these branches, which still carry the payload: `claude/add-docwise-logo`, `claude/peaceful-goldberg-pm6ox3`, `claude/redesign-landing-and-ui`. Their work is already in `main`
+- [x] Delete the branches that still carried the payload: `claude/add-docwise-logo`, `claude/peaceful-goldberg-pm6ox3`, `claude/redesign-landing-and-ui` (deleted 15 Dec)
 
 ---
 
