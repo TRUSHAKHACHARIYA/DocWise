@@ -23,20 +23,21 @@ author, date and message but added an obfuscated JavaScript payload (`init` file
 - [ ] GitHub → Settings → Password and authentication: change your password, turn on 2FA, sign out all sessions
 - [ ] GitHub → Settings → Developer settings: **revoke all personal access tokens** and review OAuth apps and SSH keys
 - [ ] Rotate every secret that was on an affected machine or in a `.env` file (API keys, JWT secrets, database URLs, `RAILWAY_TOKEN`)
-- [ ] Restore or delete the infected branches. As of 2 Dec, `master` and `feat/product-roadmap-phases` are clean, but these 3 still contain the 32 KB `init` payload: `claude/code-review-improvements-5vraw5`, `claude/dazzling-davinci-311br4`, `feat/phase-b-workspaces-folders`
-- [ ] GitHub → repo Settings → Rules: protect `main` (require PRs, block force pushes). **Not in place:** on 15 Dec the GitHub API reported every branch, `main` included, as unprotected
+- [x] Restore or delete the infected branches: `claude/code-review-improvements-5vraw5`, `claude/dazzling-davinci-311br4` and `feat/phase-b-workspaces-folders` no longer exist on GitHub (checked 15 Dec)
+- [ ] Protect `main`: see §0a. **Not in place:** on 15 Dec the GitHub API reported every branch, `main` included, as unprotected
 - [x] CI now runs `scripts/check-integrity.mjs`, which fails the build if this payload pattern reappears. It did catch the 4 Dec infection (`quality` and `validate` went red), but a red check does not stop Vercel or Railway from deploying
 
 ---
 
 ## 0a. Second incident: `main` infected on 4 Dec (do first)
 
-On 4 Dec the account `jinish-patel` (shown as `jinishdetroja`) pushed `7f5ec3a` to `main`. It poses as the merge of PR #63, but GitHub recorded that merge as `bf3c8c1`. It added the same `init` payload, `node init` scripts, hidden code in `postcss.config.mjs`, and removed `.env` from `.gitignore`. PR #68 removed it on 15 Dec.
+On 4 Dec `7f5ec3a` was pushed to `main`, authored and committed as `jinishdetroja` (`jinish-patel`). Author fields can be faked, so whether that account or a stolen credential pushed it is unconfirmed; the repo's audit log or push events would show the actor. It poses as the merge of PR #63, but GitHub recorded that merge as `bf3c8c1`. It added the same `init` payload, `node init` scripts, hidden code in `postcss.config.mjs`, and removed `.env` from `.gitignore`. PR #68 removed it on 15 Dec.
 
-Every Vercel and Railway deploy of `main` between 4 Dec and 15 Dec built and started with the payload, so treat every production secret as stolen.
+Any Vercel or Railway deploy of `main` between 4 Dec and 15 Dec would have built and started with the payload, so treat every production secret as stolen until the deploy history shows otherwise.
 
+- [ ] Check the Vercel and Railway deployment history for builds of `7f5ec3a` (or any `main` deploy from 4–15 Dec)
 - [ ] Rotate every secret on Vercel and Railway, and in any `.env` on a computer that ran the project after 4 Dec
-- [ ] Remove `jinish-patel`'s access to the repo, or have them secure their account and computer (password, 2FA, revoke tokens)
+- [ ] Check the audit log for who pushed `7f5ec3a`; remove that account's access, or have its owner secure their account and computer (password, 2FA, revoke tokens)
 - [ ] Protect `main`: require pull requests, block force pushes, and require the `quality` and `validate` checks to pass
 - [ ] Redeploy Vercel and Railway from `main` at or after `c24ea27` and confirm the old deployments are no longer serving
 - [x] Delete the branches that still carried the payload: `claude/add-docwise-logo`, `claude/peaceful-goldberg-pm6ox3`, `claude/redesign-landing-and-ui` (deleted 15 Dec)
