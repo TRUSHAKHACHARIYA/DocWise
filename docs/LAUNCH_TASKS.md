@@ -1,6 +1,7 @@
 # DocWise Launch Task List
 
-> Status (2 Dec 2026): the launch code is merged into `main` (PR #46) and CI is green. Nothing is deployed yet.
+> Status (15 Dec 2026): `main` was infected on 4 Dec and cleaned by PR #68. See §0a before anything else.
+> Earlier status (2 Dec 2026): the launch code is merged into `main` (PR #46) and CI is green.
 > The original target was Mon 30 Nov; shift the day-by-day dates below to your new launch date.
 
 What's left is the security clean-up, account setup, deployment and checks only you can do.
@@ -22,9 +23,24 @@ author, date and message but added an obfuscated JavaScript payload (`init` file
 - [ ] GitHub → Settings → Password and authentication: change your password, turn on 2FA, sign out all sessions
 - [ ] GitHub → Settings → Developer settings: **revoke all personal access tokens** and review OAuth apps and SSH keys
 - [ ] Rotate every secret that was on an affected machine or in a `.env` file (API keys, JWT secrets, database URLs, `RAILWAY_TOKEN`)
-- [ ] Restore or delete the infected branches. As of 2 Dec, `master` and `feat/product-roadmap-phases` are clean, but these 3 still contain the 32 KB `init` payload: `claude/code-review-improvements-5vraw5`, `claude/dazzling-davinci-311br4`, `feat/phase-b-workspaces-folders`
-- [x] GitHub → repo Settings → Rules: protect `main` (require PRs, block force pushes) — all branches show as protected
-- [x] CI now runs `scripts/check-integrity.mjs`, which fails the build if this payload pattern reappears
+- [x] Restore or delete the infected branches: `claude/code-review-improvements-5vraw5`, `claude/dazzling-davinci-311br4` and `feat/phase-b-workspaces-folders` no longer exist on GitHub (checked 15 Dec)
+- [ ] Protect `main`: see §0a. **Not in place:** on 15 Dec the GitHub API reported every branch, `main` included, as unprotected
+- [x] CI now runs `scripts/check-integrity.mjs`, which fails the build if this payload pattern reappears. It did catch the 4 Dec infection (`quality` and `validate` went red), but a red check does not stop Vercel or Railway from deploying
+
+---
+
+## 0a. Second incident: `main` infected on 4 Dec (do first)
+
+On 4 Dec `7f5ec3a` was pushed to `main`, authored and committed as `jinishdetroja` (`jinish-patel`). Author fields can be faked, so whether that account or a stolen credential pushed it is unconfirmed; the repo's audit log or push events would show the actor. It poses as the merge of PR #63, but GitHub recorded that merge as `bf3c8c1`. It added the same `init` payload, `node init` scripts, hidden code in `postcss.config.mjs`, and removed `.env` from `.gitignore`. PR #68 removed it on 15 Dec.
+
+Any Vercel or Railway deploy of `main` between 4 Dec and 15 Dec would have built and started with the payload, so treat every production secret as stolen until the deploy history shows otherwise.
+
+- [ ] Check the Vercel and Railway deployment history for builds of `7f5ec3a` (or any `main` deploy from 4–15 Dec)
+- [ ] Rotate every secret on Vercel and Railway, and in any `.env` on a computer that ran the project after 4 Dec
+- [ ] Check the audit log for who pushed `7f5ec3a`; remove that account's access, or have its owner secure their account and computer (password, 2FA, revoke tokens)
+- [ ] Protect `main`: require pull requests, block force pushes, and require the `quality` and `validate` checks to pass
+- [ ] Redeploy Vercel and Railway from `main` at or after `c24ea27` and confirm the old deployments are no longer serving
+- [x] Delete the branches that still carried the payload: `claude/add-docwise-logo`, `claude/peaceful-goldberg-pm6ox3`, `claude/redesign-landing-and-ui` (deleted 15 Dec)
 
 ---
 
