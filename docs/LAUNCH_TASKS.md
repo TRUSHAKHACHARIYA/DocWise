@@ -35,10 +35,11 @@ On 4 Dec `7f5ec3a` was pushed to `main`, authored and committed as `jinishdetroj
 
 Any Vercel or Railway deploy of `main` between 4 Dec and 15 Dec would have built and started with the payload, so treat every production secret as stolen until the deploy history shows otherwise.
 
-- [ ] Check the Vercel and Railway deployment history for builds of `7f5ec3a` (or any `main` deploy from 4–15 Dec)
-- [ ] Rotate every secret on Vercel and Railway, and in any `.env` on a computer that ran the project after 4 Dec
-- [ ] Check the audit log for who pushed `7f5ec3a`; remove that account's access, or have its owner secure their account and computer (password, 2FA, revoke tokens)
-- [ ] Protect `main`: require pull requests, block force pushes, and require the `quality` and `validate` checks to pass
+- [ ] Check the Vercel and Railway deployment history for builds of `7f5ec3a` (or any `main` deploy from 4–15 Dec), and Vercel's preview deployments of `claude/add-docwise-logo`, `claude/peaceful-goldberg-pm6ox3` and `claude/redesign-landing-and-ui`: Vercel builds every pushed branch, so those previews ran the payload with the Preview environment's variables
+- [ ] Rotate every secret on Vercel (Production **and** Preview scopes) and Railway, and in any `.env` on a computer that ran the project after 4 Dec
+- [ ] Treat any computer that ran `npm run dev`, `build` or `start` on `main` (or on one of the branches above) between 4 and 15 Dec as compromised, not just its `.env`: the payload runs arbitrary code, so browser sessions, SSH keys and GitHub tokens on it may be stolen. Follow §0: run a malware scan, then change passwords, turn on 2FA and revoke tokens and SSH keys from a different, clean device
+- [ ] Check the audit log for who pushed `7f5ec3a` and `8f8d243` ("Merge pull request #62", same account, same day: its content is clean, but it is probably another direct push posing as a GitHub merge), and for every other push to `main` by that account; remove that account's access, or have its owner secure their account and computer (password, 2FA, revoke tokens)
+- [ ] Protect `main`: require pull requests, block force pushes, require the `quality` and `validate` checks to pass, turn on "Do not allow bypassing the above settings" (or remove every bypass actor from the ruleset), and limit who can push to `main`. Without the bypass setting an admin account can still push straight to `main`
 - [ ] Redeploy Vercel and Railway from `main` at or after `c24ea27` and confirm the old deployments are no longer serving
 - [x] Delete the branches that still carried the payload: `claude/add-docwise-logo`, `claude/peaceful-goldberg-pm6ox3`, `claude/redesign-landing-and-ui` (deleted 15 Dec)
 
