@@ -1,4 +1,6 @@
 node_modules/
+.env
+.env.local
 dist/
 .next/
 *.log
@@ -7,4 +9,4 @@ coverage/
 evals/results/*.json
 *.db
 *.db-journal
-config.bat
+.vscode/
