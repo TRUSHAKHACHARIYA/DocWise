@@ -1,6 +1,7 @@
 # DocWise Launch Task List
 
-> Status (15 Dec 2026): `main` was infected on 4 Dec and cleaned by PR #68. See §0a before anything else.
+> Status (16 Dec 2026): the site is deployed but 4 backend services are misconfigured, see §0b.
+> Earlier status (15 Dec 2026): `main` was infected on 4 Dec and cleaned by PR #68. See §0a before anything else.
 > Earlier status (2 Dec 2026): the launch code is merged into `main` (PR #46) and CI is green.
 > The original target was Mon 30 Nov; shift the day-by-day dates below to your new launch date.
 
@@ -42,6 +43,26 @@ Any Vercel or Railway deploy of `main` between 4 Dec and 15 Dec would have built
 - [ ] Protect `main`: require pull requests, block force pushes, require the `quality` and `validate` checks to pass, turn on "Do not allow bypassing the above settings" (or remove every bypass actor from the ruleset), and limit who can push to `main`. Without the bypass setting an admin account can still push straight to `main`
 - [ ] Redeploy Vercel and Railway from `main` at or after `c24ea27` and confirm the old deployments are no longer serving
 - [x] Delete the branches that still carried the payload: `claude/add-docwise-logo`, `claude/peaceful-goldberg-pm6ox3`, `claude/redesign-landing-and-ui` (deleted 15 Dec)
+
+---
+
+## 0b. Live site status (checked 16 Dec)
+
+The site is deployed: frontend `https://doc-wise-iota.vercel.app`, API `https://docwise-backend-production.up.railway.app`. `/healthz` and `/readyz` return `{"ok":true}` and every CI check on `main` is green. But `/readyz/deep` shows that 4 of 6 services are broken, so **uploads, chat and sign-up emails don't work for real users yet**:
+
+| Service | Status | Error | Fix (Railway → backend → Variables) |
+|---|---|---|---|
+| Database | OK | | |
+| Redis | OK | | |
+| Storage (S3/R2) | Broken | `InvalidAccessKeyId: Malformed Access Key Id` | Re-copy `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` from R2 → Manage API tokens. Create new keys anyway, because they must be rotated (§0a) |
+| Embeddings | Broken | `models/gemini-embedding-002 is not found for API version v1main` | Set `OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` (it says `v1main`) and `OPENAI_EMBEDDING_MODEL` to a model in Google's current list (e.g. `gemini-embedding-001`) |
+| Vector index | Broken | index `docwise-vectors` has dimension 1024, embeddings have 768 | Set `OPENAI_EMBEDDING_DIMENSIONS=1024` to match the index, **or** recreate the Pinecone index with dimension 768. Then re-upload any documents |
+| Email | Broken | Resend's test sender only delivers to your own address | Set `BREVO_API_KEY` (no domain needed), or verify a domain in Resend and set `EMAIL_FROM` |
+
+- [ ] Fix the 4 services above, then open `/readyz/deep` and confirm `"ok":true`
+- [ ] **Confirmed:** Railway deployed the infected commit `7f5ec3a` to production on 12 Dec (GitHub deployment record). Every Railway secret must be rotated (§0a)
+- [ ] The `live-e2e` check shows green but has never actually run: it skips because the `E2E_EMAIL` and `E2E_PASSWORD` secrets aren't set. Create a verified test account with one READY document and add both as GitHub repository secrets
+- [ ] `main` is still unprotected (`protected=false` on 16 Dec), see §0a
 
 ---
 
