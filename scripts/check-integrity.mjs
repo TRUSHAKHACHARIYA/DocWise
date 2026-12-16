@@ -8,6 +8,9 @@
 //   - prefixing package.json scripts with `node init`,
 //   - a hidden .vscode/tasks.json task with `runOn: folderOpen` that ran a
 //     fake font file (`fa-solid-600.ttf`) with node.
+// On 4 Dec 2026 a forged merge on `main` repeated this and also edited
+// .gitignore: it dropped `.env`, `.env.local` and `.vscode/` and added
+// `config.bat`.
 // This check fails CI if any of those patterns reappear.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -17,13 +20,20 @@ const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
   .filter(Boolean);
 
 const problems = [];
-const codeExt = /\.(m?js|cjs|ts|tsx|jsx|json|ya?ml)$/;
+const codeExt = /\.(m?[jt]sx?|c[jt]s|json|ya?ml|css)$/;
 const MAX_CODE_LINE = 1000;
 
 for (const file of files) {
   if (!fs.existsSync(file)) continue;
   const base = file.split("/").pop();
 
+  if (file === ".gitignore") {
+    const entries = fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim());
+    for (const required of [".env", ".vscode/"]) {
+      if (!entries.includes(required)) problems.push(`${file}: no longer ignores '${required}'`);
+    }
+    if (entries.includes("config.bat")) problems.push(`${file}: ignores 'config.bat', a file the payload drops`);
+  }
   if (base === "init") problems.push(`${file}: unexpected extension-less 'init' script`);
   if (file.startsWith(".vscode/") && base === "tasks.json") {
     const text = fs.readFileSync(file, "utf8");
