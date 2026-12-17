@@ -1,0 +1,27 @@
+# Code Scanner Bot - installed in every repo of TRUSHAKHACHARIYA.
+# All scanning logic lives in TRUSHAKHACHARIYA/code-scanner-bot.
+name: Code Scanner Bot
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: scan-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    uses: TRUSHAKHACHARIYA/code-scanner-bot/.github/workflows/scan.yml@main
+    permissions:
+      contents: write          # only used by the opt-in force-push rollback
+      security-events: write
+      pull-requests: write
+      issues: write
+    with:
+      fail_on: high
+      auto_restore_on_force_push: false   # set true to auto-roll-back bad force pushes
+      auto_close_malicious_pr: false      # set true to auto-close malicious PRs
