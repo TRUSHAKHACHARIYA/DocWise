@@ -7,4 +7,3 @@ coverage/
 evals/results/*.json
 *.db
 *.db-journal
-config.bat
