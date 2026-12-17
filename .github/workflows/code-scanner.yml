@@ -23,5 +23,6 @@ jobs:
       issues: write
     with:
       fail_on: high
-      auto_restore_on_force_push: false   # set true to auto-roll-back bad force pushes
-      auto_close_malicious_pr: false      # set true to auto-close malicious PRs
+      malware_fix: pr                     # malware on a branch: pr = open fix PR, push = fix directly, off
+      auto_restore_on_force_push: true    # roll back a force push that brings in malware
+      auto_close_malicious_pr: true       # close PRs that contain malware
