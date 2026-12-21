@@ -37,5 +37,8 @@
     "@types/node": "^25.5.2",
     "concurrently": "^9.2.1",
     "playwright": "1.63.0"
+  },
+  "overrides": {
+    "canvas@<3.2.5": "3.2.5"
   }
 }
