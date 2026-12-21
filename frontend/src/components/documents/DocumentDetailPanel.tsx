@@ -61,6 +61,18 @@ export default function DocumentDetailPanel({ document, onClose, onDelete, onRep
     const tab = window.open("", "_blank");
     try {
       const { data } = await api.get(`/documents/${document.id}/view`);
+      const ALLOWED_HOSTS: string[] = []; // ACTION REQUIRED: Add your allowed hosts before merging
+      const isSafeExternalUrl = (url: unknown, allowedHosts: string[]) => {
+        if (!url) return false;
+        try {
+          const parsed = new URL(String(url).replace(/[\t\n\r]/g, ""));
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+          return allowedHosts.some((h) => parsed.hostname === h || parsed.hostname.endsWith("." + h));
+        } catch (e) {
+          return false;
+        }
+      };
+      if (!isSafeExternalUrl(data.url, ALLOWED_HOSTS)) throw new Error("Invalid document URL");
       if (tab) tab.location.href = data.url;
       else window.location.href = data.url;
     } catch (err: any) {
