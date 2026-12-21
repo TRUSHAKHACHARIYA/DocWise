@@ -21,7 +21,7 @@ import { checkQuestionLimit } from '../middleware/usageLimits';
 import { incrementUsage } from '../services/usage';
 import createDOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
-import { ensureAccessibleDocuments, filterAccessibleDocuments } from '../services/workspaceAccess';
+import { ensureAccessibleDocuments, filterAccessibleDocuments, filterAccessibleMessages } from '../services/workspaceAccess';
 import { compareDocuments } from '../services/compare';
 import { createBriefing, BriefingInputError } from '../services/briefing';
 
@@ -97,6 +97,14 @@ export async function chatRoutes(app: FastifyInstance) {
         }
       }
     });
+    // Never surface a latest message derived from documents the user can no longer read.
+    for (const s of sessions) {
+      if (s.messages.length === 0) continue;
+      if ((await filterAccessibleMessages(userId, s.messages)).length === s.messages.length) continue;
+      const all = await prisma.message.findMany({ where: { sessionId: s.id }, orderBy: { createdAt: 'asc' } });
+      const visible = await filterAccessibleMessages(userId, all);
+      s.messages = visible.slice(-1);
+    }
     return reply.send({ sessions });
   });
 
@@ -149,8 +157,11 @@ export async function chatRoutes(app: FastifyInstance) {
     if (!session) return reply.code(404).send({ error: 'Session not found' });
     // Messages store their retrieved chunks as JSON; return them in the same
     // shape the live stream sends, so citations survive a reload.
-    const messages = session.messages.map((m) => ({ ...m, sources: formatStoredSources(m.sources) }));
-    return reply.send({ session: { ...session, messages } });
+    const visibleMessages = await filterAccessibleMessages(userId, session.messages);
+    const visibleDocIds = new Set(await filterAccessibleDocuments(userId, session.documents.map((d) => d.documentId)));
+    const documents = session.documents.filter((d) => visibleDocIds.has(d.documentId));
+    const messages = visibleMessages.map((m) => ({ ...m, sources: formatStoredSources(m.sources) }));
+    return reply.send({ session: { ...session, documents, messages } });
   });
 
   // Update session documents
@@ -235,7 +246,7 @@ export async function chatRoutes(app: FastifyInstance) {
     );
 
     // Setup history for Claude (only actual history, not this new message)
-    const history = session.messages.map(msg => ({
+    const history = (await filterAccessibleMessages(userId, session.messages)).map(msg => ({
       role: msg.role === 'USER' ? 'user' : 'assistant',
       content: msg.content
     }));
