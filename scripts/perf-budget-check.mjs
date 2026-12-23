@@ -24,7 +24,8 @@ if (!Array.isArray(rows) || rows.length === 0) {
 
 const withLatency = rows.filter((row) => Number.isFinite(row.latencyMs));
 const withFirstToken = rows.filter((row) => Number.isFinite(row.firstTokenMs));
-const failures = rows.filter((row) => row.status !== "PASS").length;
+// Wrong answers are judged by eval-gate.mjs; this counts requests that failed.
+const failures = rows.filter((row) => row.error).length;
 
 const p95 = (values) => {
   if (values.length === 0) return null;

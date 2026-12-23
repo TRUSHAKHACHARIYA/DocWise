@@ -14,6 +14,11 @@ on:
   schedule:
     - cron: "17 6 * * *" # daily
   workflow_dispatch:
+    inputs:
+      answer_quality:
+        description: "Also score the answers on 32 test questions (uses the account's quota)"
+        type: boolean
+        default: false
 
 concurrency:
   group: live-e2e
@@ -56,6 +61,10 @@ jobs:
       - name: Run live E2E
         if: env.E2E_EMAIL != '' && env.E2E_PASSWORD != ''
         run: node scripts/e2e-live.mjs
+
+      - name: Score answer quality
+        if: inputs.answer_quality && env.E2E_EMAIL != '' && env.E2E_PASSWORD != ''
+        run: npm run eval:live
 
       - name: Upload failure screenshot
         if: failure()

@@ -4,8 +4,9 @@ import { expect, it } from "vitest";
 import { PdfParser } from "../modules/ingestion/parsers/pdf.parser";
 import { ImageParser } from "../modules/ingestion/parsers/image.parser";
 
-it("reads a scanned PDF", async () => {
-  const buffer = readFileSync(path.join(__dirname, "fixtures/scanned.pdf"));
+// The second file's page is a JPEG 2000 image, as many scanners produce.
+it.each(["scanned.pdf", "scanned-jpeg2000.pdf"])("reads a scanned PDF (%s)", async (file) => {
+  const buffer = readFileSync(path.join(__dirname, "fixtures", file));
   const parsed = await new PdfParser().parse({ buffer, fileName: "scanned.pdf", mimeType: "application/pdf" });
   expect(parsed.text).toContain("4500 dollars");
 }, 60_000);

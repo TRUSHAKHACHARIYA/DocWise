@@ -43,3 +43,6 @@ next-env.d.ts
 # next-pwa build output
 /public/sw.js
 /public/workbox-*.js
+
+# copied from pdfjs-dist by scripts/copy-pdf-assets.mjs
+/public/pdfjs/

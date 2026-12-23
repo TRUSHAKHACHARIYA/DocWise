@@ -1,20 +1,312 @@
 [
   {
-    "id": "q1",
-    "question": "What is the primary objective of the DocWise project?",
-    "expected_answer": "The primary objective is to create a secure, high-performance RAG-based document analysis platform using modern technologies like Next.js, Fastify, and Pinecone.",
-    "document_ids": ["doc_main_readme"]
+    "id": "msa-renewal",
+    "document": "msa",
+    "question": "How much notice stops the agreement from renewing automatically?",
+    "evidence": "at least ninety (90) days before the end",
+    "answer": [
+      "90",
+      "ninety"
+    ]
   },
   {
-    "id": "q2",
-    "question": "Which LLM model is used for generating responses?",
-    "expected_answer": "Anthropic Claude 3.5 Sonnet is used for intelligent conversation and document analysis.",
-    "document_ids": ["doc_arch_guide"]
+    "id": "msa-exit-fee",
+    "document": "msa",
+    "question": "What does it cost the customer to leave early?",
+    "evidence": "fifty percent (50%) of the remaining fees",
+    "answer": [
+      "50%",
+      "fifty percent",
+      "50 percent"
+    ]
   },
   {
-    "id": "q3",
-    "question": "How does the system handle document reranking?",
-    "expected_answer": "DocWise uses Cohere Rerank English v3.0 to process top chunks retrieved from Pinecone for improved accuracy.",
-    "document_ids": ["doc_pipeline"]
+    "id": "msa-cap",
+    "document": "msa",
+    "question": "What is the maximum either side can be liable for?",
+    "evidence": "shall not exceed the fees paid by Customer",
+    "answer": [
+      "12 months",
+      "twelve"
+    ]
+  },
+  {
+    "id": "msa-fee",
+    "document": "msa",
+    "question": "What is the yearly platform fee?",
+    "evidence": "$24,000",
+    "answer": [
+      "24,000",
+      "24000",
+      "24k"
+    ]
+  },
+  {
+    "id": "msa-retention",
+    "document": "msa",
+    "question": "How long is customer data kept after the contract ends?",
+    "evidence": "seven (7) years after contract termination",
+    "answer": [
+      "7",
+      "seven"
+    ]
+  },
+  {
+    "id": "sec-incident",
+    "document": "security-policy",
+    "question": "How quickly must a security incident be reported internally?",
+    "evidence": "within one (1) hour",
+    "answer": [
+      "1 hour",
+      "one hour",
+      "one (1) hour"
+    ]
+  },
+  {
+    "id": "sec-customers",
+    "document": "security-policy",
+    "question": "When do customers have to be told about a breach?",
+    "evidence": "seventy-two (72) hours",
+    "answer": [
+      "72",
+      "seventy-two"
+    ]
+  },
+  {
+    "id": "sec-ai",
+    "document": "security-policy",
+    "question": "Can staff paste customer data into an AI tool?",
+    "evidence": "unapproved AI tools is prohibited",
+    "answer": [
+      "approv",
+      "prohibit"
+    ]
+  },
+  {
+    "id": "sec-wipe",
+    "document": "security-policy",
+    "question": "Which standard applies to wiping hard drives?",
+    "evidence": "NIST 800-88",
+    "answer": [
+      "800-88"
+    ]
+  },
+  {
+    "id": "emp-salary",
+    "document": "employment-agreement",
+    "question": "How much does Priya earn per year?",
+    "evidence": "GBP 68,500",
+    "answer": [
+      "68,500",
+      "68500"
+    ]
+  },
+  {
+    "id": "emp-probation",
+    "document": "employment-agreement",
+    "question": "How much notice is needed during probation?",
+    "evidence": "one week's written notice",
+    "answer": [
+      "one week",
+      "1 week"
+    ]
+  },
+  {
+    "id": "emp-notice",
+    "document": "employment-agreement",
+    "question": "How much notice must the employee give once probation is over?",
+    "evidence": "two months' written notice",
+    "answer": [
+      "two months",
+      "2 months"
+    ]
+  },
+  {
+    "id": "emp-holiday",
+    "document": "employment-agreement",
+    "question": "How many vacation days are there each year?",
+    "evidence": "26 days of paid holiday",
+    "answer": [
+      "26"
+    ]
+  },
+  {
+    "id": "emp-carry",
+    "document": "employment-agreement",
+    "question": "Can unused holiday be carried into next year?",
+    "evidence": "Up to five unused days may be carried forward",
+    "answer": [
+      "five",
+      "5"
+    ]
+  },
+  {
+    "id": "emp-sick",
+    "document": "employment-agreement",
+    "question": "How long is full pay given when someone is ill?",
+    "evidence": "full salary for the first 20 working days",
+    "answer": [
+      "20"
+    ]
+  },
+  {
+    "id": "emp-pension",
+    "document": "employment-agreement",
+    "question": "What does the company pay into the pension?",
+    "evidence": "contributes 7% of basic salary",
+    "answer": [
+      "7%",
+      "7 percent",
+      "seven percent"
+    ]
+  },
+  {
+    "id": "emp-compete",
+    "document": "employment-agreement",
+    "question": "How long is the ban on working for a competitor?",
+    "evidence": "For three months after leaving",
+    "answer": [
+      "three months",
+      "3 months"
+    ]
+  },
+  {
+    "id": "emp-remote",
+    "document": "employment-agreement",
+    "question": "How often can the employee work from home?",
+    "evidence": "up to three days per week",
+    "answer": [
+      "three days",
+      "3 days"
+    ]
+  },
+  {
+    "id": "lease-rent",
+    "document": "office-lease",
+    "question": "What is the monthly rent in the first year?",
+    "evidence": "USD 9,200 per month",
+    "answer": [
+      "9,200",
+      "9200"
+    ]
+  },
+  {
+    "id": "lease-increase",
+    "document": "office-lease",
+    "question": "By how much does the rent go up every year?",
+    "evidence": "increases by 3%",
+    "answer": [
+      "3%",
+      "3 percent",
+      "three percent"
+    ]
+  },
+  {
+    "id": "lease-extend",
+    "document": "office-lease",
+    "question": "When must the tenant say it wants to extend the lease?",
+    "evidence": "at least nine months before the term ends",
+    "answer": [
+      "nine months",
+      "9 months"
+    ]
+  },
+  {
+    "id": "lease-deposit",
+    "document": "office-lease",
+    "question": "How soon is the security deposit returned?",
+    "evidence": "within 45 days after the Tenant leaves",
+    "answer": [
+      "45"
+    ]
+  },
+  {
+    "id": "lease-break",
+    "document": "office-lease",
+    "question": "What is the fee for ending the lease after three years?",
+    "evidence": "fee equal to four months of base rent",
+    "answer": [
+      "four months",
+      "4 months"
+    ]
+  },
+  {
+    "id": "lease-roof",
+    "document": "office-lease",
+    "question": "Who has to fix the roof?",
+    "evidence": "The Landlord maintains the roof",
+    "answer": [
+      "landlord"
+    ]
+  },
+  {
+    "id": "lease-dogs",
+    "document": "office-lease",
+    "question": "Can I bring my dog to the office?",
+    "evidence": "Animals are not permitted",
+    "answer": [
+      "not permitted",
+      "not allowed",
+      "service animal",
+      "no"
+    ]
+  },
+  {
+    "id": "lease-parking",
+    "document": "office-lease",
+    "question": "What does an additional parking space cost?",
+    "evidence": "USD 140 each per month",
+    "answer": [
+      "140"
+    ]
+  },
+  {
+    "id": "lease-late",
+    "document": "office-lease",
+    "question": "What happens if rent is paid late?",
+    "evidence": "late charge of 4%",
+    "answer": [
+      "4%",
+      "4 percent",
+      "four percent"
+    ]
+  },
+  {
+    "id": "lease-insurance",
+    "document": "office-lease",
+    "question": "How much liability insurance is required?",
+    "evidence": "USD 2,000,000 per occurrence",
+    "answer": [
+      "2,000,000",
+      "2 million"
+    ]
+  },
+  {
+    "id": "none-shares",
+    "document": "employment-agreement",
+    "question": "How many stock options does the employee receive?",
+    "evidence": null,
+    "answer": []
+  },
+  {
+    "id": "none-gym",
+    "document": "office-lease",
+    "question": "What are the opening hours of the building's gym?",
+    "evidence": null,
+    "answer": []
+  },
+  {
+    "id": "none-ceo",
+    "document": "msa",
+    "question": "Who is the chief executive of the vendor?",
+    "evidence": null,
+    "answer": []
+  },
+  {
+    "id": "none-password",
+    "document": "security-policy",
+    "question": "What is the minimum password length?",
+    "evidence": null,
+    "answer": []
   }
 ]

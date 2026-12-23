@@ -187,6 +187,20 @@ describe("chat", () => {
     expect((await prisma.message.findFirstOrThrow({ where: { sessionId: session.id, role: "USER" } })).content).toBe("Is a < b & c > d?");
   });
 
+  it("searches a short follow-up together with the question before it", async () => {
+    const doc = await makeDoc();
+    await prisma.chunk.createMany({ data: [
+      { documentId: doc.id, userId: user.id, text: "The parking fee is 140 dollars.", startIndex: 0 },
+      { documentId: doc.id, userId: user.id, text: "Lunch is served at noon.", startIndex: 50 },
+    ] });
+    const session = (await api().post("/api/chat").set(user.auth).send({ documentIds: [doc.id] })).body.session;
+    const send = (content: string) => api().post(`/api/chat/${session.id}/message`).set(user.auth).send({ content });
+    await send("Tell me about the parking fee");
+    await send("And how much is it?");
+    expect(m.buildPrompt.mock.calls[1][3][0].text).toContain("140 dollars");
+    expect(m.buildPrompt.mock.calls[1][2]).toBe("And how much is it?");
+  });
+
   it("refuses a blank question", async () => {
     expect((await ask("   ")).res.status).toBe(400);
   });

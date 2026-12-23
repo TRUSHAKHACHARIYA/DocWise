@@ -71,19 +71,3 @@ jobs:
           cd frontend
           npm run lint
           npm run test
-          
-      - name: Generate sample eval result for gate demonstration
-        run: |
-          mkdir -p backend/evals/results
-          cp backend/evals/golden_qa.json backend/evals/results/latest_run.json
-
-      - name: Run evaluation gate
-        run: |
-          # A real run against live Pinecone/LLM infra isn't feasible in CI
-          # without provisioning that infra + API keys, so (matching the
-          # rag_eval_gate job in main.yml) this checks the gate script itself
-          # runs correctly against a placeholder result rather than gating on
-          # real eval quality.
-          npm run eval:gate
-        env:
-          EVAL_MIN_PASS_RATE: "0.00"

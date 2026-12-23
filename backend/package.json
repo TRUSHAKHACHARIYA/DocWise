@@ -13,8 +13,8 @@
     "test": "npm run build && node scripts/smoke-tests.mjs && npm run test:vitest",
     "test:vitest": "vitest run --dir src --pool=forks --maxWorkers=1",
     "test:watch": "vitest",
-    "eval": "ts-node evals/run_eval.ts",
-    "start:prod": "prisma migrate deploy && node dist/server.js"
+    "start:prod": "prisma migrate deploy && node dist/server.js",
+    "start:worker": "node dist/worker.js"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
@@ -30,7 +30,7 @@
     "vitest": "^4.1.4"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.86.1",
+    "@anthropic-ai/sdk": "^0.91.1",
     "@aws-sdk/client-s3": "^3.1027.0",
     "@aws-sdk/s3-request-presigner": "^3.1027.0",
     "@fastify/cookie": "^11.0.2",
@@ -50,10 +50,10 @@
     "axios": "^1.23.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^5.75.2",
-    "cheerio": "^1.2.0",
     "cohere-ai": "^8.0.0",
     "dotenv": "^17.4.1",
     "fastify": "^5.12.10",
+    "htmlparser2": "^12.0.0",
     "ioredis": "^5.10.1",
     "jsonwebtoken": "^9.0.3",
     "mammoth": "^1.13.1",
@@ -67,5 +67,10 @@
   },
   "engines": {
     "node": "22"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "deepmerge-ts": "^8.0.3",
+    "semver@7": "^7.8.6"
   }
 }

@@ -2,7 +2,7 @@
 
 ## Pre-merge
 - Ensure `npm run validate` passes from repository root.
-- Ensure `npm run eval:gate` and `npm run perf:budget` pass for the latest eval run.
+- Run `npm run eval:live` (needs `E2E_EMAIL` and `E2E_PASSWORD`), then ensure `npm run eval:gate` and `npm run perf:budget` pass for it.
 - Confirm all required production secrets are configured.
 
 ## Pre-deploy

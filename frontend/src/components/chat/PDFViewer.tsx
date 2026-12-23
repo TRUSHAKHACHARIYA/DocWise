@@ -1,16 +1,11 @@
 "use client";
 
 import { ExternalLink, X, Search } from "lucide-react";
-import { useState, useEffect, useCallback } from "react";
-import { Viewer, Worker } from "@react-pdf-viewer/core";
-import { defaultLayoutPlugin } from "@react-pdf-viewer/default-layout";
-import { searchPlugin } from "@react-pdf-viewer/search";
-import "@react-pdf-viewer/core/lib/styles/index.css";
-import "@react-pdf-viewer/default-layout/lib/styles/index.css";
-import "@react-pdf-viewer/search/lib/styles/index.css";
+import { useState, useEffect } from "react";
 import api from "@/lib/api";
-import { citationPattern, citationPreview } from "@/lib/citationSearch";
+import { citationPreview } from "@/lib/citationSearch";
 import { cn } from "@/lib/utils";
+import PdfPages from "./PdfPages";
 
 interface PDFViewerProps {
   documentId: string;
@@ -33,21 +28,7 @@ export default function PDFViewer({
   const [mimeType, setMimeType] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [documentLoaded, setDocumentLoaded] = useState(false);
-
-  // searchPlugin() is itself a hook (it calls React hooks internally), so it
-  // must run at the top level of the component. Wrapping it in useMemo nests
-  // hooks inside a hook, which crashes React 19 when a citation is opened.
-  const searchPluginInstance = searchPlugin({
-    onHighlightKeyword: (props) => {
-      props.highlightEle.style.backgroundColor = "rgba(238, 243, 106, 0.6)";
-      props.highlightEle.style.outline = "2px solid rgba(11,122,97, 0.55)";
-      props.highlightEle.style.borderRadius = "2px";
-    },
-  });
-
-  const { highlight, jumpToNextMatch } = searchPluginInstance;
-  const defaultLayoutPluginInstance = defaultLayoutPlugin();
+  const [unreadable, setUnreadable] = useState(false);
 
   useEffect(() => {
     const fetchUrl = async () => {
@@ -64,32 +45,7 @@ export default function PDFViewer({
     fetchUrl();
   }, [documentId]);
 
-  const handleDocumentLoad = useCallback(() => {
-    setDocumentLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (!documentLoaded || !initialSearch) {
-      return;
-    }
-
-    const pattern = citationPattern(initialSearch);
-    if (!pattern) {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      highlight(pattern);
-      jumpToNextMatch();
-    }, 400);
-
-    return () => clearTimeout(timer);
-  }, [documentLoaded, initialSearch, highlight, jumpToNextMatch]);
-
-  // Bundled with the app rather than run from a third-party CDN, and so always
-  // the installed pdf.js version (it refuses to work when the two differ).
-  const workerUrl = new URL("pdfjs-dist/build/pdf.worker.min.js", import.meta.url).toString();
-  const isPdf = !mimeType || mimeType === "application/pdf";
+  const isPdf = !unreadable && (!mimeType || mimeType === "application/pdf");
   const isEmbedded = variant === "embedded";
   const searchPreview = citationPreview(initialSearch);
 
@@ -142,18 +98,15 @@ export default function PDFViewer({
             </p>
           </div>
         ) : url && isPdf ? (
-          <div className="h-full w-full">
-            <Worker workerUrl={workerUrl}>
-              <Viewer
-                fileUrl={url}
-                plugins={[defaultLayoutPluginInstance, searchPluginInstance]}
-                initialPage={initialPage ? initialPage - 1 : 0}
-                onDocumentLoad={handleDocumentLoad}
-                // Never let a PDF's embedded fonts run code (CVE-2024-4367).
-                transformGetDocumentParams={(options) => ({ ...options, isEvalSupported: false })}
-              />
-            </Worker>
-          </div>
+          <PdfPages
+            url={url}
+            initialPage={initialPage}
+            passage={initialSearch}
+            onError={() => {
+              setUnreadable(true);
+              setError("This PDF can't be shown here.");
+            }}
+          />
         ) : (
           // Not a PDF (Word, text, image, web page) or the file isn't available:
           // show the cited passage itself.

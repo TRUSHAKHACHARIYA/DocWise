@@ -15,7 +15,7 @@ declare module 'fastify' {
 import { z } from 'zod';
 import { prisma } from '../utils/prisma';
 import { requireVerified } from '../middleware/auth';
-import { retrieveRelevantChunks } from '../services/retriever';
+import { extractKeywords, retrieveRelevantChunks } from '../services/retriever';
 import { buildPrompt, getStreamingLLMResponse } from '../services/llm';
 import { checkQuestionLimit } from '../middleware/usageLimits';
 import { incrementUsage } from '../services/usage';
@@ -236,10 +236,15 @@ export async function chatRoutes(app: FastifyInstance) {
       return reply.code(403).send({ error: 'You no longer have access to the documents in this chat.' });
     }
 
-    // Retrieve chunks
+    // Retrieve chunks. A short follow-up ("and when does it end?") says too
+    // little to search with, so search with the previous question as well.
+    const previousQuestion = session.messages.filter((m) => m.role === 'USER').at(-1)?.content;
+    const searchText = previousQuestion && extractKeywords(content).length < 3
+      ? `${content} ${previousQuestion}`
+      : content;
     const chunks = await retrieveRelevantChunks(
       userId,
-      content,
+      searchText,
       5,
       documentIds.length > 0 ? documentIds : undefined
     );

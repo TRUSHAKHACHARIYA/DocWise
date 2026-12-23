@@ -22,12 +22,14 @@ const app = buildApp({
 
 const start = async () => {
     try {
-        const worker = initWorker();
+        // Set RUN_WORKER=false when documents are processed by a separate
+        // service (src/worker.ts), so large files can't slow the API down.
+        const worker = env.RUN_WORKER ? initWorker() : null;
         // Railway sends SIGTERM on every deploy: finish open requests and hand
         // unfinished documents back to the queue instead of dying mid-write.
         const shutdown = async () => {
             setTimeout(() => process.exit(0), 8000).unref();
-            await Promise.allSettled([app.close(), worker.close()]);
+            await Promise.allSettled([app.close(), worker?.close()]);
             process.exit(0);
         };
         process.once("SIGTERM", shutdown);

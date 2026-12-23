@@ -30,11 +30,56 @@ const STOPWORDS = new Set([
 export function extractKeywords(question: string, max = 8): string[] {
   const words = question
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
     .split(/\s+/)
     .filter((word) => word.length > 2 && !STOPWORDS.has(word));
 
   return Array.from(new Set(words)).slice(0, max);
+}
+
+const RANK_FUSION_K = 60;
+const KEYWORD_CANDIDATES = 1000;
+const KEYWORD_RESULTS = 20;
+
+/** Crude stemming, so "terminate" finds "termination" and "fees" finds "fee". */
+export function stem(word: string): string {
+  const stripped = word.replace(/(ations?|ments?|ings?|ies|ed|es|e|s|y)$/, '');
+  return stripped.length >= 3 ? stripped : word;
+}
+
+/**
+ * Ranks passages by how many of the question's words they contain, weighting
+ * rare words ("deposit") above ones that appear everywhere ("agreement").
+ */
+async function keywordSearch(userId: string, question: string, documentIds?: string[]) {
+  const stems = Array.from(new Set(extractKeywords(question, 12).map(stem)));
+  if (stems.length === 0) return [];
+
+  const candidates = await prisma.chunk.findMany({
+    where: {
+      // Explicit (access-checked) documents may belong to other users.
+      ...(documentIds?.length ? { documentId: { in: documentIds } } : { userId }),
+      OR: stems.map((s) => ({ text: { contains: s, mode: 'insensitive' as const } })),
+    },
+    take: KEYWORD_CANDIDATES,
+    select: { text: true, documentId: true, pageNumber: true },
+  });
+
+  // Match whole words by their stem: "rent" must not match "current".
+  const passages = candidates.map((c) => ({
+    ...c,
+    stems: new Set((c.text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(stem)),
+  }));
+  const weight = new Map(stems.map((s) => {
+    const found = passages.filter((p) => p.stems.has(s)).length;
+    return [s, Math.log(1 + passages.length / (1 + found))];
+  }));
+
+  return passages
+    .map((p) => ({ ...p, score: stems.reduce((sum, s) => sum + (p.stems.has(s) ? weight.get(s)! : 0), 0) }))
+    .filter((p) => p.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, KEYWORD_RESULTS);
 }
 
 /**
@@ -77,61 +122,28 @@ export async function retrieveRelevantChunks(
     logger.warn('Semantic search unavailable; using keyword search only', { error: err?.message });
   }
 
-  // 3. Query Database (Keyword Search)
-  const keywords = extractKeywords(question);
-  const keywordCandidates = keywords.length > 0
-    ? await prisma.chunk.findMany({
-        where: {
-          // Explicit (access-checked) documents may belong to other users.
-          ...(documentIds?.length ? { documentId: { in: documentIds } } : { userId }),
-          OR: keywords.map((keyword) => ({ text: { contains: keyword, mode: 'insensitive' as const } })),
-        },
-        take: 30,
-        select: { id: true, text: true, documentId: true, startIndex: true, pageNumber: true }
-      })
-    : [];
+  // 3. Keyword search over the passages saved in the database
+  const keywordMatches = await keywordSearch(userId, question, documentIds);
 
-  // findMany's OR only tells us a chunk matched at least one keyword, not how
-  // relevant it is — rank by how many distinct keywords it actually contains
-  // and keep the strongest matches.
-  const keywordMatches = keywordCandidates
-    .map((candidate) => {
-      const lowerText = candidate.text.toLowerCase();
-      const matchCount = keywords.filter((keyword) => lowerText.includes(keyword)).length;
-      return { ...candidate, matchCount };
-    })
-    .sort((a, b) => b.matchCount - a.matchCount)
-    .slice(0, 10);
-
-  // 4. Merge results and deduplicate
-  // We prioritize vector search but include keyword matches if they are unique
-  const initialChunks: RetrievedChunk[] = vectorMatches.map((match) => {
+  // 4. Merge. The two searches score on different scales, so rank each and
+  // combine the ranks (reciprocal rank fusion): a passage found by both rises
+  // to the top, and the best of either still makes the cut.
+  const merged = new Map<string, RetrievedChunk>();
+  const add = (chunk: Omit<RetrievedChunk, 'score' | 'documentName'>, rank: number) => {
+    const key = `${chunk.documentId}:${chunk.text.slice(0, 80)}`;
+    const existing = merged.get(key);
+    const score = 1 / (RANK_FUSION_K + rank);
+    if (existing) existing.score += score;
+    else merged.set(key, { ...chunk, documentName: '...', score });
+  };
+  vectorMatches.forEach((match, rank) => {
     const metadata = match.metadata as VectorMetadata;
-    return {
-      text: metadata.text,
-      documentId: metadata.documentId,
-      documentName: '...', // Placeholder until we fetch names
-      score: match.score || 0,
-      page: metadata.pageNumber,
-    };
+    add({ text: metadata.text, documentId: metadata.documentId, page: metadata.pageNumber }, rank);
   });
-
-  // Add keyword matches that aren't already represented in vector results
-  keywordMatches.forEach(km => {
-    const exists = initialChunks.some(c => c.documentId === km.documentId && c.text.includes(km.text.substring(0, 50)));
-    if (!exists) {
-      initialChunks.push({
-        text: km.text,
-        documentId: km.documentId,
-        documentName: '...',
-        // Base score for keyword matches before reranking, nudged up by how
-        // many distinct keywords matched so the pre-rerank pruning step
-        // (below) doesn't discard the strongest keyword hits first.
-        score: Math.min(0.5 + km.matchCount * 0.05, 0.9),
-        page: km.pageNumber || undefined,
-      });
-    }
+  keywordMatches.forEach((match, rank) => {
+    add({ text: match.text, documentId: match.documentId, page: match.pageNumber || undefined }, rank);
   });
+  const initialChunks = [...merged.values()].sort((x, y) => y.score - x.score);
 
   // Nothing matched (e.g. "summarise this" has no distinctive keywords, or
   // semantic search is unavailable): give the model passages spread through
@@ -146,7 +158,7 @@ export async function retrieveRelevantChunks(
     const want = Math.max(topK, 6);
     const step = Math.max(1, Math.floor(pool.length / want));
     pool.filter((_, i) => i % step === 0).slice(0, want).forEach((c) =>
-      initialChunks.push({ text: c.text, documentId: c.documentId, documentName: '...', score: 0.3, page: c.pageNumber || undefined }),
+      initialChunks.push({ text: c.text, documentId: c.documentId, documentName: '...', score: 0, page: c.pageNumber || undefined }),
     );
   }
 

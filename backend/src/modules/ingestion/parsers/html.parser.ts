@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio';
+import { htmlToText } from '../../../utils/htmlText';
 import { DocumentParser, DocumentSection, ParseContext, ParsedDocument } from './parser.types';
 
 /**
@@ -16,23 +16,9 @@ export class HtmlParser implements DocumentParser {
   }
 
   async parse({ buffer, fileName, mimeType }: ParseContext): Promise<ParsedDocument> {
-    const html = buffer.toString('utf-8');
-    const $ = cheerio.load(html);
-
-    $('script, style, noscript, template').remove();
-
-    const headings: { title: string; level: number; startIndex: number }[] = [];
-
-    $('h1, h2, h3, h4, h5, h6').each((_, el) => {
-      const title = $(el).text().replace(/\s+/g, ' ').trim();
-      if (!title) {
-        return;
-      }
-      const level = parseInt(el.tagName.substring(1), 10);
-      headings.push({ title, level, startIndex: -1 });
-    });
-
-    const text = $('body').text().replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    const page = htmlToText(buffer.toString('utf-8'));
+    const headings = page.headings.map((heading) => ({ ...heading, startIndex: -1 }));
+    const text = page.body.replace(/\s*\n\s*/g, '\n').replace(/[ \t]+/g, ' ').trim();
 
     // Resolve heading offsets against the normalized text.
     let cursor = 0;

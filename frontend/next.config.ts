@@ -7,6 +7,8 @@ const withPWA = require("next-pwa")({
   // Next doesn't serve this file; one 404 in the precache list stops the
   // whole service worker from installing.
   buildExcludes: [/app-build-manifest\.json$/],
+  // Loaded only when a PDF needs them; not worth 200 downloads per visitor.
+  publicExcludes: ["!pdfjs/**/*"],
   // The defaults also cache API answers, which hold private documents and
   // chats and would outlive a logout.
   runtimeCaching: require("next-pwa/cache").filter(
