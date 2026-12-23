@@ -1,22 +1,41 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../utils/prisma';
-import { hashPassword, comparePassword, generateTokens, verifyRefreshToken, issuedBeforePasswordChange } from '../utils/auth';
+import { hashPassword, comparePassword, generateTokens, verifyRefreshToken, issuedBeforePasswordChange, setRefreshCookie } from '../utils/auth';
 import { v4 as uuidv4 } from 'uuid';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/email';
+import { requireAuth } from '../middleware/auth';
+import { changePassword } from './user';
 import { getAvatarUrl } from '../services/fileStorage';
 import { getSettings } from '../services/systemSettings';
 import { logAudit } from '../services/audit';
 import { getTrialEndDate } from '../services/usage';
 
+const emailField = z.string().trim().toLowerCase().email();
+
+/**
+ * Emails are stored in lower case, but accounts created before that may have
+ * capitals in them, so fall back to a case-insensitive match.
+ */
+async function findUserByEmail(email: string) {
+  const exact = await prisma.user.findUnique({ where: { email } });
+  if (exact) return exact;
+  // Compared again here because the database treats "_" and "%" as wildcards.
+  const candidates = await prisma.user.findMany({ where: { email: { equals: email, mode: 'insensitive' } } });
+  return candidates.find((u) => u.email.toLowerCase() === email) ?? null;
+}
+
+/** Limits per IP for routes that send email or create accounts. */
+const emailRateLimit = { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } };
+
 const registerSchema = z.object({
-  email: z.string().email(),
+  email: emailField,
   password: z.string().min(8),
   name: z.string().min(2),
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: emailField,
   password: z.string(),
 });
 
@@ -25,11 +44,11 @@ const verifyEmailSchema = z.object({
 });
 
 const resendVerificationSchema = z.object({
-  email: z.string().email(),
+  email: emailField,
 });
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email(),
+  email: emailField,
 });
 
 const resetPasswordSchema = z.object({
@@ -46,14 +65,14 @@ export async function authRoutes(app: FastifyInstance) {
     return reply.send({ csrfToken: reply.generateCsrf() });
   });
 
-  app.post('/register', async (req, reply) => {
+  app.post('/register', emailRateLimit, async (req, reply) => {
     try {
       if (!(await getSettings()).signupsEnabled) {
         return reply.code(403).send({ error: 'Sign-ups are currently closed.', code: 'SIGNUPS_CLOSED' });
       }
       const { email, password, name } = registerSchema.parse(req.body);
 
-      const existingUser = await prisma.user.findUnique({ where: { email } });
+      const existingUser = await findUserByEmail(email);
       if (existingUser) {
         return reply.code(400).send({ error: 'Email already registered' });
       }
@@ -86,7 +105,9 @@ export async function authRoutes(app: FastifyInstance) {
         message: 'Registration successful. Please check your email to verify your account.',
         user: { id: user.id, email: user.email, name: user.name },
       });
-    } catch (error) {
+    } catch (error: any) {
+      // Two sign-ups with the same address at the same moment.
+      if (error?.code === 'P2002') return reply.code(400).send({ error: 'Email already registered' });
       if (error instanceof z.ZodError) {
         return reply.code(400).send({ error: 'Validation failed', details: error.flatten().fieldErrors });
       }
@@ -100,14 +121,17 @@ export async function authRoutes(app: FastifyInstance) {
       rateLimit: {
         max: 10,
         timeWindow: '15 minutes',
-        keyGenerator: (req: any) => req.body?.email || req.ip
+        // Per account. preHandler, because the body isn't parsed any earlier.
+        hook: 'preHandler' as const,
+        keyGenerator: (req: any) =>
+          typeof req.body?.email === 'string' ? `login:${req.body.email.trim().toLowerCase()}` : req.ip
       }
     }
   }, async (req, reply) => {
     try {
       const { email, password } = loginSchema.parse(req.body);
       
-      const user = await prisma.user.findUnique({ where: { email } });
+      const user = await findUserByEmail(email);
       if (!user) {
         return reply.code(401).send({ error: 'Invalid credentials' });
       }
@@ -119,13 +143,8 @@ export async function authRoutes(app: FastifyInstance) {
 
       const tokens = generateTokens(user.id, user.role);
 
-      reply.setCookie('refresh_token', tokens.refreshToken, {
-        path: '/api/auth/refresh',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-      });
+      setRefreshCookie(reply, tokens.refreshToken);
+      await logAudit(user.id, 'USER_LOGIN', 'User', user.id, undefined, req.ip, req.headers['user-agent']);
 
       return reply.send({
         user: {
@@ -176,13 +195,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       const tokens = generateTokens(user.id, user.role);
 
-      reply.setCookie('refresh_token', tokens.refreshToken, {
-        path: '/api/auth/refresh',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-      });
+      setRefreshCookie(reply, tokens.refreshToken);
 
       return reply.send({ accessToken: tokens.accessToken, csrfToken: reply.generateCsrf() });
     } catch (error) {
@@ -219,13 +232,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       const tokens = generateTokens(user.id, user.role);
 
-      reply.setCookie('refresh_token', tokens.refreshToken, {
-        path: '/api/auth/refresh',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-      });
+      setRefreshCookie(reply, tokens.refreshToken);
 
       return reply.send({
         message: 'Email verified successfully',
@@ -242,11 +249,11 @@ export async function authRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post('/resend-verification', async (req, reply) => {
+  app.post('/resend-verification', emailRateLimit, async (req, reply) => {
     try {
       const { email } = resendVerificationSchema.parse(req.body);
 
-      const user = await prisma.user.findUnique({ where: { email } });
+      const user = await findUserByEmail(email);
       if (!user) {
         // Return 200 even if user doesn't exist for security
         return reply.send({ message: 'If an account exists, a verification email has been sent.' });
@@ -279,16 +286,20 @@ export async function authRoutes(app: FastifyInstance) {
     }
   });
 
+  // Lives here rather than under /user because it sets the refresh cookie:
+  // when auth is proxied through the frontend's domain, only /api/auth/* is.
+  app.post('/change-password', { preHandler: requireAuth, ...emailRateLimit }, changePassword);
+
   app.post('/logout', async (req, reply) => {
     reply.clearCookie('refresh_token', { path: '/api/auth/refresh' });
     return reply.send({ message: 'Logged out successfully' });
   });
 
-  app.post('/forgot-password', async (req, reply) => {
+  app.post('/forgot-password', emailRateLimit, async (req, reply) => {
     try {
       const { email } = forgotPasswordSchema.parse(req.body);
 
-      const user = await prisma.user.findUnique({ where: { email } });
+      const user = await findUserByEmail(email);
       if (!user) {
         // Security: Don't reveal if user exists
         return reply.send({ message: 'If an account exists with that email, a reset link has been sent.' });

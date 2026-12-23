@@ -11,6 +11,8 @@ export interface IngestionExtras {
   structuralMetadata?: Record<string, unknown>;
 }
 
+const NO_TEXT_REASON = 'No readable text was found in this document.';
+
 export async function processTextIngestion(
   userId: string,
   documentId: string,
@@ -128,8 +130,11 @@ export async function processTextIngestion(
     } else {
       await prisma.document.update({
         where: { id: documentId },
-        data: { status: 'READY', chunkCount: 0, errorReason: null }
+        data: { status: 'FAILED', chunkCount: 0, pageCount, detailedStatus: null, errorReason: NO_TEXT_REASON }
       });
+      // Not thrown: trying again would give the same result.
+      await notifyDocumentStatus(documentId, 'FAILED', NO_TEXT_REASON);
+      return;
     }
     await notifyDocumentStatus(documentId, 'READY');
   } catch (error: any) {

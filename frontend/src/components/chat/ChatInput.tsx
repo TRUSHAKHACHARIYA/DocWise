@@ -59,6 +59,7 @@ export default function ChatInput({ onSend, isLoading, suggestedPrompts }: ChatI
         <textarea
           ref={textareaRef}
           rows={1}
+          maxLength={4000}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}

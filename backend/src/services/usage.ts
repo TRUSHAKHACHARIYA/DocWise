@@ -2,7 +2,7 @@ import { prisma } from '../utils/prisma';
 
 export const getCurrentMonth = () => {
   const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return now.toISOString().slice(0, 7); // UTC, whatever the server's time zone
 };
 
 export const incrementUsage = async (userId: string, type: 'questionsUsed' | 'docsUploaded', amount: number = 1) => {
@@ -72,14 +72,25 @@ export async function getUserStorageUsedBytes(userId: string): Promise<number> {
  * Get effective limits for a user, considering trial status
  */
 export const getEffectiveLimits = (user: { plan?: string; trialEndsAt?: Date | null }) => {
-  // Check if user is in trial period
-  if (user.trialEndsAt && new Date() < user.trialEndsAt) {
-    return CHECK_LIMITS.TRIAL;
-  }
-  
-  const plan = (user.plan as keyof typeof CHECK_LIMITS) || 'FREE';
-  return CHECK_LIMITS[plan];
+  const plan = CHECK_LIMITS[(user.plan as keyof typeof CHECK_LIMITS) || 'FREE'];
+  if (!isInTrial(user)) return plan;
+  // Someone who upgrades during the trial must never get less than they pay for.
+  const trial = CHECK_LIMITS.TRIAL;
+  return {
+    maxDocs: Math.max(plan.maxDocs, trial.maxDocs),
+    maxQuestions: Math.max(plan.maxQuestions, trial.maxQuestions),
+    maxStorageMB: Math.max(plan.maxStorageMB, trial.maxStorageMB),
+  };
 };
+
+/** The message to refuse with if adding `bytes` would go over the user's storage, else null. */
+export async function storageLimitError(user: { id: string; plan?: string; trialEndsAt?: Date | null }, bytes: number): Promise<string | null> {
+  const { maxStorageMB } = getEffectiveLimits(user);
+  const used = await getUserStorageUsedBytes(user.id);
+  return used + bytes > maxStorageMB * 1024 * 1024
+    ? `Storage limit reached: your plan includes ${maxStorageMB} MB. Delete documents or upgrade to add more.`
+    : null;
+}
 
 /**
  * Check if user is still in trial period

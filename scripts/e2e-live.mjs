@@ -108,20 +108,19 @@ async function main() {
     if (process.env.E2E_SKIP_CHAT !== "1") {
       await step("chat answer streams into the page", async () => {
         await page.goto(`${FRONTEND}/chat`, { waitUntil: "networkidle" });
+        // Tick the document, then ask from the "Ask your documents" screen.
         await page.getByText(docName, { exact: false }).first().click();
-        await page.getByRole("button", { name: "New Conversation", exact: true }).last().click();
-        const box = page.locator("textarea[placeholder^='Ask anything']").first();
+        const box = page.locator("#first-question");
         await box.waitFor({ timeout: 15000 });
-        await page.waitForTimeout(1500); // let the new conversation finish opening
         await box.click();
         await box.pressSequentially(QUESTION, { delay: 10 });
         await page.keyboard.press("Enter");
         // The assistant's answer bubble must hold real text, not stay empty.
         const answer = await page
           .waitForFunction(() => {
-            for (const copy of document.querySelectorAll("button[title='Copy to clipboard']")) {
-              const bubble = copy.closest("div.mt-4")?.previousElementSibling;
-              const text = bubble?.textContent?.trim() || "";
+            for (const copy of document.querySelectorAll("button[title='Copy answer']")) {
+              const bubble = copy.closest("[data-role='assistant']");
+              const text = bubble?.querySelector("[data-answer]")?.textContent?.trim() || "";
               if (text.length > 10) return text;
             }
             return false;

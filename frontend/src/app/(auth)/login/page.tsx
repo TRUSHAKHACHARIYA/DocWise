@@ -7,6 +7,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import { Mail, Lock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { safeRedirect } from "@/lib/utils";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,7 +33,8 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      router.push("/dashboard");
+      // AuthGuard sends people here with the page they wanted.
+      router.push(safeRedirect(new URLSearchParams(window.location.search).get("redirect")));
     } catch {
       // The auth store already shows the server's reason ("Invalid credentials", ...).
     } finally {

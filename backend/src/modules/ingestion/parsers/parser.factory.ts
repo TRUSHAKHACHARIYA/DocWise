@@ -60,6 +60,8 @@ export async function parseDocument(
   }
 
   parsed.text = cleanText(parsed.text);
+  // Pages are chunked and saved on their own; PostgreSQL rejects NUL characters.
+  parsed.pages = parsed.pages?.map(cleanText);
 
   // Heuristic structure detection when the parser did not provide one.
   if (!parsed.structure && parsed.text.trim().length > 0 && parser.name !== 'csv') {

@@ -97,7 +97,10 @@ api.interceptors.response.use(
     // A 401 from login/register/etc. means "wrong credentials", not "session
     // expired": refreshing and redirecting would reload the login page and
     // wipe the error message and the typed email.
-    const isAuthCall = typeof original?.url === "string" && original.url.startsWith("/auth/");
+    const isAuthCall =
+      typeof original?.url === "string" && original.url.startsWith("/auth/") &&
+      // Needs a session, so an expired token should be refreshed as usual.
+      original.url !== "/auth/change-password";
     if (error.response?.status === 401 && !original._retry && !isAuthCall) {
       original._retry = true;
 

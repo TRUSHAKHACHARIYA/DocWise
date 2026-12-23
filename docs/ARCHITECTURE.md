@@ -13,7 +13,7 @@
                        │ HTTPS + SSE (streaming)
 ┌──────────────────────▼──────────────────────────────┐
 │                    API LAYER                         │
-│  Fastify (Node.js 20)  — Port 4000                  │
+│  Fastify (Node.js 22)  — Port 4000                  │
 │  Routes: /auth /documents /chat /admin /webhooks     │
 │  Middleware: JWT auth, rate limit, usage limit       │
 └──┬──────────┬──────────┬──────────┬─────────────────┘

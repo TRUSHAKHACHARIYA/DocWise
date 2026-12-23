@@ -1,8 +1,36 @@
 # DocWise Launch Task List
 
-> Status (15 Dec 2026): `main` was infected on 4 Dec and cleaned by PR #68. See §0a before anything else.
-> Earlier status (2 Dec 2026): the launch code is merged into `main` (PR #46) and CI is green.
-> The original target was Mon 30 Nov; shift the day-by-day dates below to your new launch date.
+> **Launch: Fri 1 Jan 2027.** Status on 23 Dec 2026: the code is tested, but production is not usable yet.
+> Do the "Before 1 January" section first. The dates in the sections below are from the original
+> 30 November plan; the steps still apply.
+
+## Before 1 January
+
+### Fix the production settings (Railway → backend service → Variables)
+
+`https://docwise-backend-production.up.railway.app/readyz/deep` checks every service with a real call.
+On 23 Dec it reported (status 503):
+
+- [ ] **File storage**: `Malformed Access Key Id`. Uploads fail. Create a new key for the bucket and set `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`
+- [ ] **Embeddings**: `models/gemini-embedding-002 is not found`. Documents can't be processed or searched. Set `OPENAI_EMBEDDING_MODEL` to a model in the provider's current list (for example `gemini-embedding-001`)
+- [ ] **Vector index**: `docwise-vectors` has 1024 dimensions but embeddings are set to 768. Set `OPENAI_EMBEDDING_DIMENSIONS=1024` (if the model supports it), or create a 768-dimension index
+- [ ] **Email**: the sender is Resend's test address, which only delivers to the Resend account's owner, so nobody else can verify an account. Verify a domain in Resend (or use Brevo) and set `EMAIL_FROM`
+- [ ] Open `/readyz/deep` again: it must say `"ok":true`
+- [ ] If the AI provider is on a free tier, check whether it may train on submitted text: the privacy page says documents are not used for training
+- [ ] Decide on paid plans (§6). If they are live, make one real purchase, plan change and cancellation
+
+### Secure the repository
+
+- [ ] `main` was force-pushed on 8, 12 and 16 Dec, and malware was removed from it again on 17 Dec. Redo §0a for that period: rotate every secret, 2FA, revoke tokens
+- [ ] Protect `main` (§0a). On 23 Dec no branch was protected
+- [ ] Issue #75 reports malware on `security/update-dependencies`: don't check it out or merge it; delete it once you've confirmed nothing on it is needed
+
+### Prove it works
+
+- [ ] Add the repository secrets `E2E_EMAIL` and `E2E_PASSWORD` (a verified account with one READY document). Until then "Live E2E" shows green but **skips every step**
+- [ ] Run the launch-day test (§5) on the live site, including a scanned PDF and a photo
+
+---
 
 What's left is the security clean-up, account setup, deployment and checks only you can do.
 Full step-by-step instructions are in [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md).

@@ -4,6 +4,7 @@ import { prisma } from '../utils/prisma';
 import { requireAdmin } from '../middleware/auth';
 import { Prisma } from '@prisma/client';
 import { logAudit } from '../services/audit';
+import { cancelActiveSubscription } from '../services/billing';
 import { purgeUserFiles } from '../services/userCleanup';
 import { getSettings, updateSettings } from '../services/systemSettings';
 
@@ -137,6 +138,12 @@ export async function adminRoutes(app: FastifyInstance) {
     const target = await prisma.user.findUnique({ where: { id }, select: { email: true } });
     if (!target) return reply.code(404).send({ error: 'User not found' });
 
+    try {
+      await cancelActiveSubscription(id);
+    } catch (error: any) {
+      app.log.error({ err: error?.response?.data || error }, 'Could not cancel subscription before deleting user');
+      return reply.code(502).send({ error: "Could not cancel this user's subscription, so they were not deleted. Please try again." });
+    }
     await purgeUserFiles(id);
     await prisma.user.delete({ where: { id } });
     await logAudit(adminId, 'ADMIN_USER_DELETED', 'User', id, { email: target.email }, req.ip, req.headers['user-agent']);
@@ -259,8 +266,8 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get('/logs', async (req, reply) => {
     const query = z.object({
       search: z.string().optional(),
-      page: z.string().transform(Number).optional().default(1),
-      limit: z.string().transform(Number).optional().default(50),
+      page: z.coerce.number().int().min(1).optional().default(1),
+      limit: z.coerce.number().int().min(1).max(100).optional().default(50),
     }).parse(req.query);
 
     const skip = (query.page - 1) * query.limit;
@@ -305,7 +312,7 @@ export async function adminRoutes(app: FastifyInstance) {
   app.post('/queue/dead-letter/retry/:id', async (req, reply) => {
     const { id } = z.object({ id: z.string() }).parse(req.params);
     const { retryDeadLetterJob } = await import('../services/queue');
-    await retryDeadLetterJob(id);
+    if (!(await retryDeadLetterJob(id))) return reply.code(404).send({ error: 'Job not found. It may already have been retried.' });
     return reply.send({ message: 'Job rescheduled for processing' });
   });
 }

@@ -95,8 +95,8 @@ export default function MessageBubble({ message, activeSource, onSourceClick }: 
   parts.push(message.content.slice(last));
 
   return (
-    <div className="mb-10 animate-fade-in">
-      <div className="whitespace-pre-wrap text-[15px] leading-7 text-[var(--ink)]">
+    <div data-role="assistant" className="mb-10 animate-fade-in">
+      <div data-answer className="whitespace-pre-wrap text-[15px] leading-7 text-[var(--ink)]">
         {parts.map((p, i) => (
           <Fragment key={i}>{p}</Fragment>
         ))}

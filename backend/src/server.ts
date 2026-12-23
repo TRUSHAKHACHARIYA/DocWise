@@ -22,7 +22,16 @@ const app = buildApp({
 
 const start = async () => {
     try {
-        initWorker();
+        const worker = initWorker();
+        // Railway sends SIGTERM on every deploy: finish open requests and hand
+        // unfinished documents back to the queue instead of dying mid-write.
+        const shutdown = async () => {
+            setTimeout(() => process.exit(0), 8000).unref();
+            await Promise.allSettled([app.close(), worker.close()]);
+            process.exit(0);
+        };
+        process.once("SIGTERM", shutdown);
+        process.once("SIGINT", shutdown);
         await app.listen({ port: env.PORT, host: '0.0.0.0' });
         console.log(`🚀 Server running on port ${env.PORT}`);
     } catch (err) {

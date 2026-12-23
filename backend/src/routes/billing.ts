@@ -2,9 +2,10 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../utils/prisma';
 import { env } from '../config/env';
+import * as Sentry from '@sentry/node';
 import { requireAuth } from '../middleware/auth';
 import { nmi } from '../utils/nmi';
-import { syncUserPlan } from '../services/billing';
+import { cancelAtGateway, syncUserPlan } from '../services/billing';
 
 const planMap = {
   STARTER: { amount: 19, nmiPlanId: env.NMI_PLAN_STARTER },
@@ -14,6 +15,9 @@ const planMap = {
 function parseWebhookEvents(): string[] {
   return env.NMI_WEBHOOK_EVENTS.split(',').map((event) => event.trim()).filter(Boolean);
 }
+
+// Users with a payment in progress, so a double click can't charge twice.
+const checkoutsInProgress = new Set<string>();
 
 export async function billingRoutes(app: FastifyInstance) {
   app.addHook('preHandler', requireAuth);
@@ -56,6 +60,15 @@ export async function billingRoutes(app: FastifyInstance) {
       return reply.code(500).send({ error: `NMI plan ID is not configured for ${planId}.` });
     }
 
+    const current = await prisma.subscription.findUnique({ where: { userId } });
+    if (current?.status === 'ACTIVE' && current.plan === planId) {
+      return reply.code(409).send({ error: 'You are already subscribed to this plan.' });
+    }
+    if (checkoutsInProgress.has(userId)) {
+      return reply.code(409).send({ error: 'A payment is already being processed.' });
+    }
+    checkoutsInProgress.add(userId);
+
     try {
       const payload: Record<string, unknown> = {
         plan_id: selected.nmiPlanId,
@@ -90,10 +103,24 @@ export async function billingRoutes(app: FastifyInstance) {
       const periodEndUnix = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60;
       await syncUserPlan(user.id, String(subscriptionId), planId, 'active', periodEndUnix);
 
+      // Changing plan creates a new subscription, so stop the old one or the
+      // customer pays for both.
+      if (current?.status === 'ACTIVE' && current.gatewaySubId !== String(subscriptionId)) {
+        try {
+          await cancelAtGateway(current.gatewaySubId);
+        } catch (error: any) {
+          const message = `Old subscription ${current.gatewaySubId} could not be cancelled after a plan change; cancel it in NMI`;
+          app.log.error({ err: error?.response?.data || error, userId }, message);
+          Sentry.captureException(new Error(message));
+        }
+      }
+
       return reply.send({ success: true, subscriptionId });
     } catch (error: any) {
       app.log.error({ err: error?.response?.data || error }, 'NMI subscription request failed');
       return reply.code(400).send({ error: error?.response?.data?.message || 'Failed to create subscription' });
+    } finally {
+      checkoutsInProgress.delete(userId);
     }
   });
 
@@ -103,12 +130,12 @@ export async function billingRoutes(app: FastifyInstance) {
       where: { userId },
     });
 
-    if (!subscription?.gatewaySubId) {
+    if (!subscription?.gatewaySubId || subscription.status !== 'ACTIVE') {
       return reply.code(400).send({ error: "No active subscription found." });
     }
 
     try {
-      await nmi.delete(`/subscriptions/${subscription.gatewaySubId}`);
+      await cancelAtGateway(subscription.gatewaySubId);
       await syncUserPlan(userId, subscription.gatewaySubId, 'FREE', 'cancelled', Math.floor(Date.now() / 1000));
 
       return reply.send({ success: true, message: 'Subscription cancelled successfully.' });

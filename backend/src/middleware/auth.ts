@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { FastifyReply, FastifyRequest } from "fastify";
 import { Plan, Role } from "@prisma/client";
-import { verifyAccessToken } from '../utils/auth';
+import { issuedBeforePasswordChange, verifyAccessToken } from '../utils/auth';
 import { prisma } from '../utils/prisma';
 
 async function authenticateApiKey(rawKey: string): Promise<{
@@ -56,6 +56,10 @@ export const requireAuth = async (req: FastifyRequest, reply: FastifyReply) => {
       if (!apiKeyUser) {
         return reply.code(401).send({ error: 'Invalid or revoked API key' });
       }
+      // Keys stay valid only while the plan includes API access.
+      if (apiKeyUser.plan !== 'PRO' && apiKeyUser.plan !== 'ENTERPRISE' && apiKeyUser.role !== 'ADMIN') {
+        return reply.code(403).send({ error: 'API access requires a Pro plan.' });
+      }
 
       req.user = {
         id: apiKeyUser.id,
@@ -70,11 +74,15 @@ export const requireAuth = async (req: FastifyRequest, reply: FastifyReply) => {
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: { id: true, role: true, plan: true, trialEndsAt: true },
+      select: { id: true, role: true, plan: true, trialEndsAt: true, passwordChangedAt: true },
     });
 
     if (!user) {
       return reply.code(401).send({ error: "User no longer exists" });
+    }
+
+    if (issuedBeforePasswordChange(decoded.iat, user.passwordChangedAt)) {
+      return reply.code(401).send({ error: 'Session ended because the password was changed. Please sign in again.' });
     }
 
     req.user = {

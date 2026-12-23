@@ -24,11 +24,9 @@ vi.mock("../services/email", () => ({ sendWorkspaceInviteEmail, sendNotification
 vi.mock("../services/fileStorage", () => ({ getFileUrl: vi.fn(async (k: string) => `https://signed/${k}`), deleteFile: vi.fn(), uploadFile: vi.fn(), getAvatarUrl: vi.fn(async () => null), uploadAvatar: vi.fn(), downloadFile: vi.fn() }));
 vi.mock("../services/queue", () => ({ ingestionQueue: { add: vi.fn() } }));
 vi.mock("../services/llm", () => ({
-  buildPrompt: vi.fn(() => "test prompt"),
-  getStreamingLLMResponse: vi.fn(async function* () {
-    yield { type: "content", content: "This document discusses confidential information." };
-    yield { type: "done" };
-  }),
+  buildPrompt: vi.fn(async () => ({ systemPrompt: "", messages: [] })),
+  // Like the real one: resolves to the whole answer once it has streamed.
+  getStreamingLLMResponse: vi.fn(async () => "This document discusses confidential information."),
 }));
 
 import { buildApp } from "../app";

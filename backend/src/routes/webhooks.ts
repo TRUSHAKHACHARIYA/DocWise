@@ -94,8 +94,19 @@ export async function webhookRoutes(app: FastifyInstance) {
       ? 'cancelled'
       : status || 'active';
 
+    // After a plan change the old subscription still sends events (its
+    // cancellation, above all). They must not touch the current one.
+    const current = await prisma.subscription.findUnique({ where: { userId } });
+    if (current && current.gatewaySubId !== gatewaySubId) {
+      const isActive = normalizedStatus === 'active' || normalizedStatus === 'trialing';
+      const isNew = String(eventType ?? '').includes('created');
+      if (!isActive || (current.status === 'ACTIVE' && !isNew)) {
+        return reply.code(200).send({ received: true, ignored: true, reason: 'not_current_subscription' });
+      }
+    }
+
     try {
-      await syncUserPlan(userId, gatewaySubId, planId || 'FREE', normalizedStatus, periodEndUnix);
+      await syncUserPlan(userId, gatewaySubId, planId || current?.plan || 'FREE', normalizedStatus, periodEndUnix);
     } catch (error: any) {
       // A customerId from the payload that doesn't match a real user (a
       // stale/test webhook, a manually-cleared account) throws Prisma's

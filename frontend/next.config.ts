@@ -4,6 +4,14 @@ const withPWA = require("next-pwa")({
   disable: process.env.NODE_ENV === "development",
   register: true,
   skipWaiting: true,
+  // Next doesn't serve this file; one 404 in the precache list stops the
+  // whole service worker from installing.
+  buildExcludes: [/app-build-manifest\.json$/],
+  // The defaults also cache API answers, which hold private documents and
+  // chats and would outlive a logout.
+  runtimeCaching: require("next-pwa/cache").filter(
+    (rule: { options: { cacheName: string } }) => !["apis", "cross-origin"].includes(rule.options.cacheName)
+  ),
 });
 
 const nextConfig: NextConfig = {

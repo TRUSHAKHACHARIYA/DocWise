@@ -1,6 +1,5 @@
-import { createWorker } from 'tesseract.js';
-import { pdf } from 'pdf-to-img';
 import { logger } from '../../../utils/logger';
+import { withOcr } from './ocr';
 import { DocumentParser, ParseContext, ParsedDocument } from './parser.types';
 
 // pdf-parse v2 exports a PDFParse class (v1 exported a function).
@@ -76,20 +75,20 @@ export class PdfParser implements DocumentParser {
     }
 
     logger.info(`Starting scanned PDF OCR: ${fileName}`);
-    const worker = await createWorker('eng');
     const pages: string[] = [];
+    // The same library that reads text also draws the pages. A second one
+    // brings its own pdf.js version, and the two refuse to run side by side.
+    const parser = new PDFParse({ data: new Uint8Array(buffer) });
 
     try {
-      const document = await pdf(buffer, { scale: 2 });
-      let pageIndex = 0;
-
-      for await (const pageImage of document) {
-        pageIndex += 1;
-        logger.info(`OCR page ${pageIndex}/${estimatedPageCount} for ${fileName}`);
-
-        const { data: { text } } = await worker.recognize(pageImage);
-        pages.push(text.trim());
-      }
+      await withOcr(async (readText) => {
+        for (let page = 1; page <= estimatedPageCount; page++) {
+          logger.info(`OCR page ${page}/${estimatedPageCount} for ${fileName}`);
+          // One page at a time, so a long scan doesn't fill the memory.
+          const shot = await parser.getScreenshot({ partial: [page], scale: 2, imageDataUrl: false });
+          pages.push((await readText(Buffer.from(shot.pages[0].data))).trim());
+        }
+      });
 
       const combinedText = pages.filter(Boolean).join('\n\n');
       if (combinedText.trim().length < 10) {
@@ -107,7 +106,7 @@ export class PdfParser implements DocumentParser {
       logger.error(`Scanned PDF OCR failed for ${fileName}`, { error: error.message });
       throw new Error(`Scanned PDF OCR failed: ${error.message}`);
     } finally {
-      await worker.terminate();
+      await parser.destroy().catch(() => {});
     }
   }
 }
