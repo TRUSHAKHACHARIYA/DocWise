@@ -11,10 +11,10 @@
 `https://docwise-backend-production.up.railway.app/readyz/deep` checks every service with a real call.
 On 23 Dec it reported (status 503):
 
-- [ ] **File storage**: `Malformed Access Key Id`. Uploads fail. Create a new key for the bucket and set `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`
-- [ ] **Embeddings**: `models/gemini-embedding-002 is not found`. Documents can't be processed or searched. Set `OPENAI_EMBEDDING_MODEL` to a model in the provider's current list (for example `gemini-embedding-001`)
+- [ ] **File storage**: `Malformed Access Key Id`. Uploads still work, but the original file isn't kept, so citations can't open the PDF. Create a new key for the bucket and set `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`
+- [ ] **Embeddings**: `models/gemini-embedding-002 is not found`. Search falls back to matching keywords, which misses differently worded passages. Set `OPENAI_EMBEDDING_MODEL` to a model in the provider's current list (for example `gemini-embedding-001`)
 - [ ] **Vector index**: `docwise-vectors` has 1024 dimensions but embeddings are set to 768. Set `OPENAI_EMBEDDING_DIMENSIONS=1024` (if the model supports it), or create a 768-dimension index
-- [ ] **Email**: the sender is Resend's test address, which only delivers to the Resend account's owner, so nobody else can verify an account. Verify a domain in Resend (or use Brevo) and set `EMAIL_FROM`
+- [ ] **Email (do this first; it blocks every new user)**: the sender is Resend's test address, which only delivers to the Resend account's owner, so nobody else can verify an account. Verify a domain in Resend (or use Brevo) and set `EMAIL_FROM`
 - [ ] Open `/readyz/deep` again: it must say `"ok":true`
 - [ ] If the AI provider is on a free tier, check whether it may train on submitted text: the privacy page says documents are not used for training
 - [ ] Decide on paid plans (§6). If they are live, make one real purchase, plan change and cancellation
@@ -28,6 +28,7 @@ On 23 Dec it reported (status 503):
 ### Prove it works
 
 - [ ] Add the repository secrets `E2E_EMAIL` and `E2E_PASSWORD` (a verified account with one READY document). Until then "Live E2E" shows green but **skips every step**
+- [ ] GitHub → Actions → **Live E2E** → Run workflow, with *score the answers* ticked: asks 32 questions with known answers and needs 85% right (or run `npm run eval:live`)
 - [ ] Run the launch-day test (§5) on the live site, including a scanned PDF and a photo
 
 ---
@@ -202,5 +203,5 @@ Any Vercel or Railway deploy of `main` between 4 Dec and 15 Dec would have built
 | Extra marketing pages (use cases, security, competitor comparisons) | Small–Medium |
 | One-click briefing generator and tracking of which citations people click | Medium |
 | Clean up the `canvas` package behind the last `npm audit` critical (build step only, not the running app) | Medium |
-| Run document processing as its own Railway service (when traffic grows) | Medium |
+| Turn on the separate document worker (when traffic grows): built, see "Separate worker" in `DEPLOYMENT_GUIDE.md` | Small |
 | Team sharing: workspace members and document permissions | Large |

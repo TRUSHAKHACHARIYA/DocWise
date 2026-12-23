@@ -75,6 +75,8 @@ const envSchema = z.object({
     .string()
     .default("subscription.created,subscription.updated,subscription.cancelled"),
 
+  // "false" on the API when a separate worker service processes documents.
+  RUN_WORKER: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
   REDIS_URL: z.string().default("redis://localhost:6379"),
   SENTRY_DSN: z.string().default(""),
 });

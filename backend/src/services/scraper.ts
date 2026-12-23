@@ -3,7 +3,7 @@ import https from 'https';
 import dns from 'dns';
 import net from 'net';
 import axios from 'axios';
-import * as cheerio from 'cheerio';
+import { htmlToText } from '../utils/htmlText';
 import { cleanText } from '../modules/ingestion/cleaners/text.cleaner';
 
 interface ScrapedContent {
@@ -106,20 +106,10 @@ export async function scrapeUrl(url: string): Promise<ScrapedContent> {
     throw new ScrapeError('Could not reach that website. Check the address and try again.');
   }
 
-  const $ = cheerio.load(html);
-  const title = cleanText($('title').first().text()).replace(/\s+/g, ' ').slice(0, 200) || url.slice(0, 200);
-
-  // Remove script and style elements
-  $('script, style, noscript, iframe, nav, footer, header').remove();
-
-  // Attempt to get main content, fall back to body
-  let content = $('main').text();
-  if (!content || content.trim().length < 200) {
-    content = $('article').text();
-  }
-  if (!content || content.trim().length < 200) {
-    content = $('body').text();
-  }
+  const page = htmlToText(html, ['nav', 'footer', 'header']);
+  const title = cleanText(page.title).slice(0, 200) || url.slice(0, 200);
+  // Prefer the main content; fall back to the whole page.
+  const content = [page.main, page.article].find((part) => part.trim().length >= 200) ?? page.body;
 
   const text = cleanText(content).replace(/[ \t]{2,}/g, ' ').replace(/\n\s*\n/g, '\n').trim();
   if (!text) throw new ScrapeError('No readable text was found on that page.');

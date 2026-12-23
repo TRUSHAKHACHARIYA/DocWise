@@ -147,6 +147,27 @@ NMI_PLAN_PRO=PRO
 
 ---
 
+### File storage: allow the app to read files
+
+The PDF viewer reads files straight from the bucket, so the bucket must allow the
+app's address. In R2 or S3 → bucket → CORS policy:
+
+```json
+[{ "AllowedOrigins": ["https://app.yourdomain.com"], "AllowedMethods": ["GET", "HEAD"], "AllowedHeaders": ["*"], "ExposeHeaders": ["Accept-Ranges", "Content-Range", "Content-Length"] }]
+```
+
+### Separate worker (optional)
+
+The API also processes documents. If large files start to slow the site down, move
+that work to its own service:
+
+1. In the same Railway project, add a second service from this repo with **Root Directory
+   `backend`** and **Config file** `/backend/railway.worker.json`.
+2. Give it the same variables as the API.
+3. When it is running, set `RUN_WORKER=false` on the API.
+
+---
+
 ## 3. Frontend → Vercel
 
 1. Import the repo → **Root Directory: `frontend`** (framework auto-detected as Next.js).

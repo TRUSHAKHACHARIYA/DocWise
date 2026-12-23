@@ -33,6 +33,11 @@ describe("extractKeywords", () => {
     expect(extractKeywords("What is the termination clause?")).toEqual(["termination", "clause"]);
   });
 
+  it("works for languages other than English", () => {
+    expect(extractKeywords("Kündigungsfrist für Verträge?")).toEqual(["kündigungsfrist", "für", "verträge"]);
+    expect(extractKeywords("नोटिस अवधि कितनी है?")).toContain("अवधि");
+  });
+
   it("caps the number of keywords", () => {
     const many = "one two three four five six seven eight nine ten eleven twelve";
     expect(extractKeywords(many, 3)).toHaveLength(3);

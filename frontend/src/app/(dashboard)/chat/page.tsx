@@ -247,7 +247,8 @@ export default function ChatPage() {
     setPanelSources(sources);
     setActiveCitation(source);
     setIsCitationPanelOpen(true);
-    setIsMobileCitationOpen(true);
+    // Large screens show the side panel; opening both loads the file twice.
+    setIsMobileCitationOpen(!window.matchMedia("(min-width: 1024px)").matches);
   };
 
   const handleTrySamples = async () => {

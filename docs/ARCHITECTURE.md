@@ -186,16 +186,9 @@ docwise/
 │           └── helpers.ts
 │
 ├── evals/
-│   ├── README.md
-│   ├── datasets/
-│   │   ├── golden_qa.json              # Ground truth Q&A pairs
-│   │   └── test_documents/             # PDFs used in evals
-│   ├── scripts/
-│   │   ├── run_eval.ts                 # Main eval runner
-│   │   ├── metrics.ts                  # RAGAS-style metrics
-│   │   └── generate_dataset.ts         # Auto-generate test cases
-│   └── results/
-│       └── .gitkeep
+│   ├── golden_qa.json                  # Test questions, answers and the passage that proves each
+│   ├── documents/                      # Fictional documents the questions are about
+│   └── results/                        # Written by `npm run eval:live` (not committed)
 │
 └── .github/
     ├── workflows/
@@ -462,6 +455,6 @@ Feature branch → PR → CI runs tests → Merge to main → Auto-deploy backen
 
 GitHub Actions:
 - `ci.yml` — integrity check, typecheck, backend + frontend tests, lint on every PR and push to `main`
-- `main.yml` — quality pipeline (validate, builds, eval gate, security scan), then `railway up` on pushes to `main` (skipped until the `RAILWAY_TOKEN` secret is set)
+- `main.yml` — quality pipeline (validate, builds, security scan), then `railway up` on pushes to `main` (skipped until the `RAILWAY_TOKEN` secret is set)
 
 

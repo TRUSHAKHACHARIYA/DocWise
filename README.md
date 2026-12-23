@@ -235,10 +235,9 @@ npm run typecheck
 ```
 
 #### RAG Evaluation System
-To ensure AI responses are high-quality, run the evaluation suite:
+Asks 32 questions with known answers about four fictional documents, on a running copy with a real AI, and scores the answers and citations. Needs a verified account:
 ```bash
-cd backend
-npx ts-node evals/run_eval.ts
+E2E_BACKEND_URL=https://your-api E2E_EMAIL=you@example.com E2E_PASSWORD=... npm run eval:live
 ```
 Results will be saved to `backend/evals/results/latest_run.json`.
 

@@ -1,9 +1,21 @@
+import path from 'path';
 import { logger } from '../../../utils/logger';
 import { withOcr } from './ocr';
 import { DocumentParser, ParseContext, ParsedDocument } from './parser.types';
 
 // pdf-parse v2 exports a PDFParse class (v1 exported a function).
 const { PDFParse } = require('pdf-parse');
+
+// pdf.js finds its extra files only when told where they are. Without them,
+// scans compressed as JPEG 2000 or JBIG2 come out blank and some Asian-language
+// PDFs lose their text. They must be of the version pdf-parse itself uses.
+const PDFJS = path.dirname(require.resolve('pdfjs-dist/package.json', { paths: [path.dirname(require.resolve('pdf-parse'))] }));
+const openPdf = (buffer: Buffer) => new PDFParse({
+  data: new Uint8Array(buffer),
+  wasmUrl: `${PDFJS}/wasm/`,
+  cMapUrl: `${PDFJS}/cmaps/`,
+  standardFontDataUrl: `${PDFJS}/standard_fonts/`,
+});
 
 const SCANNED_PDF_MIN_CHARS = 50;
 const SCANNED_PDF_MIN_CHARS_PER_PAGE = 30;
@@ -31,7 +43,7 @@ export class PdfParser implements DocumentParser {
 
   async parse({ buffer, fileName }: ParseContext): Promise<ParsedDocument> {
     try {
-      const parser = new PDFParse({ data: new Uint8Array(buffer) });
+      const parser = openPdf(buffer);
       let result: { text: string; total: number; pages: { num: number; text: string }[] };
       try {
         result = await parser.getText();
@@ -78,7 +90,7 @@ export class PdfParser implements DocumentParser {
     const pages: string[] = [];
     // The same library that reads text also draws the pages. A second one
     // brings its own pdf.js version, and the two refuse to run side by side.
-    const parser = new PDFParse({ data: new Uint8Array(buffer) });
+    const parser = openPdf(buffer);
 
     try {
       await withOcr(async (readText) => {

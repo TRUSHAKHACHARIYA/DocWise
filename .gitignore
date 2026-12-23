@@ -6,7 +6,7 @@ dist/
 *.log
 .DS_Store
 coverage/
-evals/results/*.json
+backend/evals/results/*.json
 *.db
 *.db-journal
 .vscode/
