@@ -1,4 +1,4 @@
-import Fastify from "fastify";
+import Fastify, { FastifyRequest } from "fastify";
 import { randomUUID } from "crypto";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -42,6 +42,19 @@ function recordRequestMetric(route: string, method: string, statusCode: number, 
   httpMetrics.set(key, existing);
 }
 
+/** Runs before authentication, so the caller is identified from the token itself. */
+function rateLimitKey(req: FastifyRequest): string {
+  const header = req.headers.authorization;
+  if (header?.startsWith("Bearer ") && !header.startsWith("Bearer dw_")) {
+    try {
+      return `user:${verifyAccessToken(header.slice(7)).userId}`;
+    } catch {
+      // invalid or expired: count it against the IP
+    }
+  }
+  return req.ip;
+}
+
 export const buildApp = (opts = {}) => {
   const app = Fastify(opts);
 
@@ -49,11 +62,14 @@ export const buildApp = (opts = {}) => {
     contentSecurityPolicy: false,
   });
 
-  // Use memory-based rate limiting for local development to avoid Redis dependency
+  // Counted in memory, per signed-in user (or per IP when signed out). The app
+  // polls while open (notifications, document progress), so normal use alone
+  // is several hundred requests in 15 minutes. Sensitive auth routes set
+  // their own, much lower limits.
   app.register(rateLimit, {
-    max: 100,
+    max: 1000,
     timeWindow: "15 minutes",
-    keyGenerator: (req: any) => req.user?.id || req.ip
+    keyGenerator: rateLimitKey,
   });
 
   app.register(cookie, {
@@ -88,7 +104,9 @@ export const buildApp = (opts = {}) => {
         return callback(null, true);
       }
 
-      return callback(new Error(`Origin ${origin} is not allowed by CORS`), false);
+      // Answer without CORS headers: the browser blocks it. (Passing an error
+      // here turned every such request into a 500.)
+      return callback(null, false);
     },
     credentials: true,
     methods: ["GET", "PUT", "POST", "DELETE", "OPTIONS", "PATCH"],
@@ -142,17 +160,6 @@ export const buildApp = (opts = {}) => {
   app.register(notificationRoutes, { prefix: "/api/notifications" });
   app.register(workspaceRoutes, { prefix: "/api/workspaces" });
 
-  app.get("/", async () => {
-    return { message: "DocWise API running" };
-  });
-
-  // Public switches the frontend needs before login (sign-up form, banner).
-  app.get("/api/settings/public", async () => {
-    const { getSettings } = await import("./services/systemSettings");
-    const s = await getSettings();
-    return { signupsEnabled: s.signupsEnabled, maintenanceMode: s.maintenanceMode, maintenanceMessage: s.maintenanceMode ? s.maintenanceMessage : null };
-  });
-
   // Maintenance mode: everything except health checks, auth, public
   // settings and payment webhooks answers 503 for non-admins.
   app.addHook("onRequest", async (request, reply) => {
@@ -177,40 +184,54 @@ export const buildApp = (opts = {}) => {
     return reply.code(503).send({ error: settings.maintenanceMessage, code: "MAINTENANCE" });
   });
 
-  app.get("/healthz", async () => {
-    return { ok: true, ts: new Date().toISOString() };
-  });
+  // Registered as a plugin so the rate limiter, which loads first, applies.
+  app.register(async (app) => {
+    app.get("/", async () => {
+      return { message: "DocWise API running" };
+    });
 
-  app.get("/readyz", async (_request, reply) => {
-    try {
-      await prisma.$queryRaw`SELECT 1`;
-      return reply.send({ ok: true });
-    } catch (error) {
-      app.log.error(error);
-      return reply.code(503).send({ ok: false });
-    }
-  });
+    // Public switches the frontend needs before login (sign-up form, banner).
+    app.get("/api/settings/public", async () => {
+      const { getSettings } = await import("./services/systemSettings");
+      const s = await getSettings();
+      return { signupsEnabled: s.signupsEnabled, maintenanceMode: s.maintenanceMode, maintenanceMessage: s.maintenanceMode ? s.maintenanceMessage : null };
+    });
 
-  // Deep checks of every external service (storage, vector index, AI, ...).
-  // Exercises real writes, so it is rate limited. ?llm=1 also asks the chat
-  // model for a one-word reply (uses a little quota).
-  app.get("/readyz/deep", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (request, reply) => {
-    const { runDiagnostics } = await import("./services/diagnostics");
-    const includeLlm = (request.query as { llm?: string })?.llm === "1";
-    const result = await runDiagnostics({ includeLlm });
-    return reply.code(result.ok ? 200 : 503).send(result);
-  });
+    app.get("/healthz", { config: { rateLimit: false } }, async () => {
+      return { ok: true, ts: new Date().toISOString() };
+    });
 
-  app.get("/metrics", async (_request, reply) => {
-    const rendered = Array.from(httpMetrics.entries())
-      .map(([key, metric]) => {
-        const avgMs = metric.count > 0 ? metric.totalMs / metric.count : 0;
-        return `${key} count=${metric.count} avg_ms=${avgMs.toFixed(2)} max_ms=${metric.maxMs.toFixed(2)}`;
-      })
-      .join("\n");
+    app.get("/readyz", { config: { rateLimit: false } }, async (_request, reply) => {
+      try {
+        await prisma.$queryRaw`SELECT 1`;
+        return reply.send({ ok: true });
+      } catch (error) {
+        app.log.error(error);
+        return reply.code(503).send({ ok: false });
+      }
+    });
 
-    reply.header("content-type", "text/plain; charset=utf-8");
-    return reply.send(rendered || "no_metrics_yet");
+    // Deep checks of every external service (storage, vector index, AI, ...).
+    // Exercises real writes, so it is rate limited. ?llm=1 also asks the chat
+    // model for a one-word reply (uses a little quota).
+    app.get("/readyz/deep", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (request, reply) => {
+      const { runDiagnostics } = await import("./services/diagnostics");
+      const includeLlm = (request.query as { llm?: string })?.llm === "1";
+      const result = await runDiagnostics({ includeLlm });
+      return reply.code(result.ok ? 200 : 503).send(result);
+    });
+
+    app.get("/metrics", async (_request, reply) => {
+      const rendered = Array.from(httpMetrics.entries())
+        .map(([key, metric]) => {
+          const avgMs = metric.count > 0 ? metric.totalMs / metric.count : 0;
+          return `${key} count=${metric.count} avg_ms=${avgMs.toFixed(2)} max_ms=${metric.maxMs.toFixed(2)}`;
+        })
+        .join("\n");
+
+      reply.header("content-type", "text/plain; charset=utf-8");
+      return reply.send(rendered || "no_metrics_yet");
+    });
   });
 
   return app;

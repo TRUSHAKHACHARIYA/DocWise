@@ -19,7 +19,7 @@ type TabType = 'profile' | 'security' | 'api' | 'activity';
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, setAccessToken, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('profile');
   const [isLoading, setIsLoading] = useState(false);
   const [logs, setLogs] = useState<any[]>([]);
@@ -136,10 +136,12 @@ export default function SettingsPage() {
     
     setIsLoading(true);
     try {
-      await api.post("/user/change-password", { 
+      // Under /auth so the new session cookie is set on the right domain.
+      const { data } = await api.post("/auth/change-password", { 
         currentPassword: passwords.current, 
         newPassword: passwords.new 
       });
+      setAccessToken(data.accessToken);
       setPasswords({ current: "", new: "", confirm: "" });
       toast.success("Success", "Password changed successfully.");
     } catch (err: any) {

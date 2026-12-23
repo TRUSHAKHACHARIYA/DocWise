@@ -19,15 +19,18 @@ import { prisma } from '../utils/prisma';
 import { uploadFile, getFileUrl, deleteFile } from '../services/fileStorage';
 import { requireVerified } from '../middleware/auth';
 import { checkDocumentLimit } from '../middleware/usageLimits';
-import { incrementUsage } from '../services/usage';
+import { incrementUsage, storageLimitError } from '../services/usage';
+import { logAudit } from '../services/audit';
 import { ingestionQueue } from '../services/queue';
-import { scrapeUrl } from '../services/scraper';
+import { ScrapeError, scrapeUrl } from '../services/scraper';
 import { deleteVectorsByDocumentId } from '../services/vectorStore';
 import { looksSuspiciousTextPayload, validateUploadMimeType, validateUploadSignature } from '../utils/uploadSecurity';
 import { checkQuestionLimit } from '../middleware/usageLimits';
 import { summarizeDocument, BriefingInputError } from '../services/briefing';
 import { accessibleDocumentWhere, canWriteFolder } from '../services/workspaceAccess';
 import { Prisma } from '@prisma/client';
+
+const QUEUE_DOWN = 'Document processing is temporarily unavailable. Please try again in a few minutes.';
 
 export async function documentRoutes(app: FastifyInstance) {
   app.register(multipart, {
@@ -37,6 +40,18 @@ export async function documentRoutes(app: FastifyInstance) {
   });
 
   app.addHook('preHandler', requireVerified);
+
+  /** Queue a new document; if that fails, remove it rather than leave it "processing" for ever. */
+  async function enqueue(documentId: string, ...job: Parameters<typeof ingestionQueue.add>): Promise<boolean> {
+    try {
+      await ingestionQueue.add(...job);
+      return true;
+    } catch (err) {
+      app.log.error({ err }, 'Could not queue document for processing');
+      await prisma.document.deleteMany({ where: { id: documentId } });
+      return false;
+    }
+  }
   
   app.post('/upload', { preHandler: [checkDocumentLimit] }, async (req, reply) => {
     const data = await req.file();
@@ -47,6 +62,10 @@ export async function documentRoutes(app: FastifyInstance) {
     const userId = req.user!.id;
     const buffer = await data.toBuffer();
     const sizeBytes = buffer.length;
+
+    if (sizeBytes === 0) {
+      return reply.code(400).send({ error: 'That file is empty' });
+    }
 
     if (!validateUploadMimeType(data.mimetype)) {
       return reply.code(400).send({ error: "Unsupported file type" });
@@ -59,6 +78,9 @@ export async function documentRoutes(app: FastifyInstance) {
     if (looksSuspiciousTextPayload(buffer, data.mimetype)) {
       return reply.code(400).send({ error: "Potentially unsafe text payload detected" });
     }
+
+    const overLimit = await storageLimitError(req.user!, sizeBytes);
+    if (overLimit) return reply.code(403).send({ error: overLimit });
 
     try {
       // 1. Upload to S3/R2. If storage is unavailable, still process the
@@ -87,7 +109,7 @@ export async function documentRoutes(app: FastifyInstance) {
       });
 
       // Run pipeline in background via BullMQ
-      await ingestionQueue.add('process-file', {
+      const queued = await enqueue(document.id, 'process-file', {
         documentId: document.id,
         userId,
         // The worker downloads the file from storage. Embedding the Buffer
@@ -98,8 +120,13 @@ export async function documentRoutes(app: FastifyInstance) {
         mimetype: data.mimetype,
         filename: data.filename
       });
-      
+      if (!queued) {
+        if (stored) await deleteFile(key).catch((err) => app.log.warn({ err }, 'File cleanup failed'));
+        return reply.code(503).send({ error: QUEUE_DOWN });
+      }
+
       await incrementUsage(userId, 'docsUploaded');
+      await logAudit(userId, 'DOCUMENT_UPLOADED', 'Document', document.id, { name: document.name }, req.ip, req.headers['user-agent']);
       return reply.code(201).send({ document });
     } catch (error: any) {
       app.log.error(error);
@@ -115,6 +142,9 @@ export async function documentRoutes(app: FastifyInstance) {
       // 1. Scrape content
       const { title, text } = await scrapeUrl(url);
 
+      const overLimit = await storageLimitError(req.user!, Buffer.byteLength(text));
+      if (overLimit) return reply.code(403).send({ error: overLimit });
+
       // 2. Create database record
       const document = await prisma.document.create({
         data: {
@@ -128,7 +158,7 @@ export async function documentRoutes(app: FastifyInstance) {
       });
 
       // Run pipeline in background via BullMQ
-      await ingestionQueue.add('process-url', {
+      const queued = await enqueue(document.id, 'process-url', {
         documentId: document.id,
         userId,
         text, // For URLs we already have the text
@@ -136,10 +166,13 @@ export async function documentRoutes(app: FastifyInstance) {
         filename: title,
         isUrl: true
       });
+      if (!queued) return reply.code(503).send({ error: QUEUE_DOWN });
 
       await incrementUsage(userId, 'docsUploaded');
+      await logAudit(userId, 'DOCUMENT_UPLOADED', 'Document', document.id, { name: document.name }, req.ip, req.headers['user-agent']);
       return reply.code(201).send({ document });
     } catch (error: any) {
+      if (error instanceof ScrapeError) return reply.code(400).send({ error: error.message });
       app.log.error(error);
       return reply.code(500).send({ error: 'URL ingestion failed' });
     }
@@ -229,6 +262,7 @@ export async function documentRoutes(app: FastifyInstance) {
 
       // 3. Delete from DB (cascade deletes chunks if added)
       await prisma.document.delete({ where: { id } });
+      await logAudit(userId, 'DOCUMENT_DELETED', 'Document', id, { name: document.name }, req.ip, req.headers['user-agent']);
 
       return reply.send({ message: 'Document deleted successfully' });
     } catch (error) {
@@ -279,13 +313,19 @@ export async function documentRoutes(app: FastifyInstance) {
         where: { id: document.id },
         data: { status: 'PROCESSING', progress: 0, detailedStatus: 'Queued for re-processing', errorReason: null, chunkCount: 0, summary: Prisma.DbNull },
       });
-      await ingestionQueue.add('process-file', {
-        documentId: document.id,
-        userId,
-        s3Key: document.s3Key,
-        mimetype: document.mimeType,
-        filename: document.name,
-      });
+      try {
+        await ingestionQueue.add('process-file', {
+          documentId: document.id,
+          userId,
+          s3Key: document.s3Key,
+          mimetype: document.mimeType,
+          filename: document.name,
+        });
+      } catch (err) {
+        app.log.error({ err }, 'Could not queue document for re-processing');
+        await prisma.document.update({ where: { id: document.id }, data: { status: 'FAILED', detailedStatus: null, errorReason: QUEUE_DOWN } });
+        return reply.code(503).send({ error: QUEUE_DOWN });
+      }
       return reply.send({ document: updated });
     } catch (error) {
       app.log.error(error);
@@ -338,13 +378,16 @@ export async function documentRoutes(app: FastifyInstance) {
     if (!document) {
       return reply.code(404).send({ error: 'Document not found' });
     }
+    if (document.s3Key.startsWith('web/')) {
+      return reply.code(404).send({ error: 'This was imported from a web page, so there is no file to open. You can still ask questions about it.' });
+    }
     if (document.s3Key.startsWith('unstored/')) {
       return reply.code(404).send({ error: 'The original file was not stored, so it cannot be opened. You can still ask questions about it.' });
     }
 
     try {
       const url = await getFileUrl(document.s3Key);
-      return reply.send({ url });
+      return reply.send({ url, mimeType: document.mimeType });
     } catch (error) {
       app.log.error(error);
       return reply.code(500).send({ error: 'Failed to generate viewing URL' });
@@ -365,13 +408,15 @@ export async function documentRoutes(app: FastifyInstance) {
 
       // Cleanup files and vectors in parallel
       await Promise.all(documents.map(async (doc) => {
-        await deleteFile(doc.s3Key).catch((err) => app.log.warn({ err }, 'File cleanup failed'));
+        if (doc.s3Key.startsWith('users/')) await deleteFile(doc.s3Key).catch((err) => app.log.warn({ err }, 'File cleanup failed'));
         await deleteVectorsByDocumentId(userId, doc.id).catch((err) => app.log.warn({ err }, 'Vector cleanup failed'));
       }));
 
       const result = await prisma.document.deleteMany({
         where: { id: { in: ids }, userId }
       });
+
+      await logAudit(userId, 'DOCUMENTS_DELETED', 'Document', undefined, { names: documents.map((d) => d.name) }, req.ip, req.headers['user-agent']);
 
       return reply.send({ 
         message: `${result.count} documents deleted successfully`,

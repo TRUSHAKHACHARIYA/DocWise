@@ -571,6 +571,7 @@ export default function ChatPage() {
                       }
                     }}
                     rows={3}
+                    maxLength={4000}
                     placeholder="What would you like to know?"
                     className="w-full resize-none border-none bg-transparent px-2 py-1.5 text-[15px] leading-7 outline-none placeholder:text-[var(--ink-faint)]"
                   />

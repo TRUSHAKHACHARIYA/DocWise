@@ -108,7 +108,7 @@ export const sendVerificationEmail = async (email: string, name: string, token: 
     subject: 'Verify your DocWise account',
     html: `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-        <h2 style="color: #333;">Welcome to DocWise, ${name}!</h2>
+        <h2 style="color: #333;">Welcome to DocWise, ${escapeHtml(name)}!</h2>
         <p>Thank you for signing up. Please verify your email address to get started.</p>
         <div style="margin: 30px 0;">
           <a href="${verificationUrl}" 
@@ -147,7 +147,7 @@ export const sendPasswordResetEmail = async (email: string, name: string, token:
     html: `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
         <h2 style="color: #333;">Password Reset Request</h2>
-        <p>Hi ${name},</p>
+        <p>Hi ${escapeHtml(name)},</p>
         <p>We received a request to reset your DocWise password. Click the button below to set a new password. This link will expire in 1 hour.</p>
         <div style="margin: 30px 0;">
           <a href="${resetUrl}" 

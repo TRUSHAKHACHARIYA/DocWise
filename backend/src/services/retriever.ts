@@ -150,8 +150,6 @@ export async function retrieveRelevantChunks(
     );
   }
 
-  if (initialChunks.length === 0) return [];
-
   // 5. Fetch document names for titles
   const foundDocIds = Array.from(new Set(initialChunks.map(c => c.documentId)));
   const docs = await prisma.document.findMany({
@@ -159,20 +157,24 @@ export async function retrieveRelevantChunks(
     select: { id: true, name: true }
   });
   const docMap = new Map(docs.map(d => [d.id, d.name]));
-  
-  initialChunks.forEach(c => {
-    c.documentName = docMap.get(c.documentId) || 'Unknown Document';
+
+  // The search index can still hold passages of a deleted document (removing
+  // them is best effort); they must not be quoted in answers.
+  const knownChunks = initialChunks.filter(c => docMap.has(c.documentId));
+  knownChunks.forEach(c => {
+    c.documentName = docMap.get(c.documentId)!;
   });
+  if (knownChunks.length === 0) return [];
 
   // 6. Diversification & Pruning (Essential for Multi-Doc Chat)
-  let prunedChunks = initialChunks;
+  let prunedChunks = knownChunks;
   if (documentIds && documentIds.length > 2) {
     // If many docs are selected, ensure we don't over-saturate with one doc
     const perDocLimit = documentIds.length > 5 ? 2 : 3;
     const docCounts: Record<string, number> = {};
     
     // Sort by score first to keep the best ones
-    prunedChunks = initialChunks
+    prunedChunks = knownChunks
       .sort((a, b) => b.score - a.score)
       .filter(chunk => {
         docCounts[chunk.documentId] = (docCounts[chunk.documentId] || 0) + 1;

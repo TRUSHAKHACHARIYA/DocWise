@@ -5,7 +5,7 @@
 DocWise is a premium SaaS platform for legal, compliance, and research teams. Query across large document libraries with Retrieval-Augmented Generation (RAG), verifiable source citations, admin controls, and usage-based billing.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen)](https://nodejs.org/)
+[![Node.js Version](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0+-blue)](https://www.typescriptlang.org/)
 
 ---
@@ -49,7 +49,7 @@ See [`docs/PLAN.md`](docs/PLAN.md) for the full strategic roadmap.
 | Layer | Technology |
 | :--- | :--- |
 | **Frontend** | Next.js 15 (App Router), React 19, Tailwind CSS, Zustand, Axios |
-| **Backend** | Fastify, Node.js 20+, TypeScript 6.0, Prisma ORM |
+| **Backend** | Fastify, Node.js 22+, TypeScript 6.0, Prisma ORM |
 | **AI/ML** | Claude Sonnet 5, OpenAI/Anthropic/Cohere Embeddings, Cohere Rerank v3 |
 | **Database** | PostgreSQL (local via Docker / Neon / Supabase in prod), Pinecone (Vector), Redis (Queue & RL) |
 | **Security** | JWT (HttpOnly Cookies), API Keys (`dw_...`), Bcrypt, Helmet, Redis Rate Limiting, Audit Logs |
@@ -64,7 +64,7 @@ See [`docs/PLAN.md`](docs/PLAN.md) for the full strategic roadmap.
 ## 🚀 Getting Started
 
 ### 📦 Prerequisites
-- **Node.js 20+** - [Download here](https://nodejs.org/)
+- **Node.js 22+** - [Download here](https://nodejs.org/)
 - **npm** (comes with Node.js) or **pnpm**
 - **Docker Desktop** - Required for local PostgreSQL and Redis via `npm run db:up` ([Docker Compose](docker-compose.yml) runs Postgres 15 + Redis 7). Without Docker, use hosted Postgres (Neon/Supabase) and an external Redis instance—set `DATABASE_URL` and `REDIS_URL` accordingly.
 - **Git** for version control
@@ -520,7 +520,7 @@ sequenceDiagram
                        │ HTTPS + SSE (streaming)
 ┌──────────────────────▼──────────────────────────────┐
 │                    API LAYER                         │
-│  Fastify (Node.js 20)  — Port 4000                  │
+│  Fastify (Node.js 22)  — Port 4000                  │
 │  Routes: /auth /documents /chat /admin /webhooks     │
 │  Middleware: JWT/API key auth, rate limit, usage limit │
 └──┬──────────┬──────────┬──────────┬─────────────────┘

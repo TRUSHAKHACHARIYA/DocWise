@@ -22,8 +22,8 @@ export function useBilling() {
       if (typeof window !== "undefined") {
         window.location.href = "/dashboard?billing_success=true";
       }
-    } catch (err) {
-      toast.error("Error", "Failed to process payment. Please try again.");
+    } catch (err: any) {
+      toast.error("Payment failed", err.response?.data?.error || "Failed to process payment. Please try again.");
       throw err;
     } finally {
       setIsLoading(false);
@@ -37,12 +37,12 @@ export function useBilling() {
       if (!response.data?.success) {
         throw new Error(response.data?.error || "Unable to update subscription.");
       }
-      toast.success("Subscription cancelled", "Your plan will not renew.");
+      toast.success("Subscription cancelled", "You are now on the Free plan.");
       if (typeof window !== "undefined") {
-        window.location.href = "/dashboard/billing";
+        window.location.href = "/billing";
       }
-    } catch (err) {
-      toast.error("Error", "Failed to update subscription.");
+    } catch (err: any) {
+      toast.error("Error", err.response?.data?.error || "Failed to update subscription.");
     } finally {
       setIsLoading(false);
     }

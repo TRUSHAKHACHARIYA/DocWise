@@ -161,6 +161,10 @@ export default function BillingPage() {
 
   const currentPlan = user?.plan || "FREE";
 
+  const handleCancel = () => {
+    if (confirm("Cancel your subscription? You will move to the Free plan straight away.")) openCustomerPortal();
+  };
+
   const handleUpgrade = (planId?: PaidPlanId) => {
     if (!planId) return;
     if (!nmiPublicKey) {
@@ -179,7 +183,7 @@ export default function BillingPage() {
           <p className="text-[var(--slate)] font-medium mt-1">Manage your plan and view your usage metrics.</p>
         </div>
         {currentPlan !== "FREE" && (
-          <Button variant="outline" size="sm" onClick={openCustomerPortal} className="gap-2">
+          <Button variant="outline" size="sm" onClick={handleCancel} className="gap-2">
             Cancel Subscription
             <ExternalLink size={14} />
           </Button>
@@ -222,7 +226,7 @@ export default function BillingPage() {
           </div>
           <div>
             <h3 className="text-2xl font-semibold capitalize text-[var(--ink)]">{currentPlan.toLowerCase()}</h3>
-            <p className="mt-1 text-xs font-medium text-[var(--ink-muted)]">Monthly billing active</p>
+            <p className="mt-1 text-xs font-medium text-[var(--ink-muted)]">{currentPlan === "FREE" ? "No payment needed" : "Monthly billing active"}</p>
           </div>
         </div>
       </div>
@@ -266,7 +270,7 @@ export default function BillingPage() {
               </div>
 
               <Button
-                disabled={isCurrent || isLoading}
+                disabled={isCurrent || isLoading || !isPaidPlan(plan)}
                 loading={isLoading && !isCurrent}
                 onClick={() => handleUpgrade(isPaidPlan(plan) ? plan.planId : undefined)}
                 className={cn(
@@ -274,7 +278,7 @@ export default function BillingPage() {
                   plan.popular ? "bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-500/25" : "bg-white text-[var(--ink)] border-2 border-slate-200 hover:bg-slate-50"
                 )}
               >
-                {isCurrent ? "Current Plan" : `Upgrade to ${plan.name}`}
+                {isCurrent ? "Current Plan" : !isPaidPlan(plan) ? "Included with every account" : currentPlan === "FREE" ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`}
               </Button>
             </div>
           );

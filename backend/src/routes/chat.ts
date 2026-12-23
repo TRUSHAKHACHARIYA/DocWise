@@ -19,14 +19,12 @@ import { retrieveRelevantChunks } from '../services/retriever';
 import { buildPrompt, getStreamingLLMResponse } from '../services/llm';
 import { checkQuestionLimit } from '../middleware/usageLimits';
 import { incrementUsage } from '../services/usage';
-import createDOMPurify from 'dompurify';
-import { JSDOM } from 'jsdom';
 import { ensureAccessibleDocuments, filterAccessibleDocuments, filterAccessibleMessages } from '../services/workspaceAccess';
 import { compareDocuments } from '../services/compare';
 import { createBriefing, BriefingInputError } from '../services/briefing';
 
-const window = new JSDOM('').window;
-const DOMPurify = createDOMPurify(window);
+/** How many earlier messages the model sees; whole long chats would not fit. */
+const HISTORY_LIMIT = 20;
 
 /** Stored chunks (RetrievedChunk[] as JSON) -> the citation shape the client uses. */
 export function formatStoredSources(raw: unknown): { title: string; excerpt: string; page?: number; documentId?: string }[] {
@@ -201,11 +199,11 @@ export async function chatRoutes(app: FastifyInstance) {
   app.post('/:sessionId/message', { preHandler: [checkQuestionLimit] }, async (req, reply) => {
     const userId = req.user!.id;
     const { sessionId } = req.params as { sessionId: string };
-    const { content: rawContent } = z.object({ 
-      content: z.string().min(1).max(4000).trim() 
+    // Stored as typed and only ever shown as text. (Running it through an
+    // HTML sanitiser turned "a < b" into "a &lt; b".)
+    const { content } = z.object({ 
+      content: z.string().trim().min(1).max(4000) 
     }).parse(req.body);
-
-    const content = DOMPurify.sanitize(rawContent);
 
     const session = await prisma.chatSession.findFirst({
       where: { id: sessionId, userId },
@@ -219,7 +217,8 @@ export async function chatRoutes(app: FastifyInstance) {
 
     if (!session) return reply.code(404).send({ error: 'Session not found' });
 
-    // Save user message to DB
+    // Bump the chat to the top of the list, then save the user's message.
+    await prisma.chatSession.update({ where: { id: sessionId }, data: { updatedAt: new Date() } });
     await prisma.message.create({
       data: {
         sessionId,
@@ -246,10 +245,15 @@ export async function chatRoutes(app: FastifyInstance) {
     );
 
     // Setup history for Claude (only actual history, not this new message)
-    const history = (await filterAccessibleMessages(userId, session.messages)).map(msg => ({
-      role: msg.role === 'USER' ? 'user' : 'assistant',
-      content: msg.content
-    }));
+    const history = (await filterAccessibleMessages(userId, session.messages))
+      .filter(msg => msg.content.trim())
+      .slice(-HISTORY_LIMIT)
+      .map(msg => ({
+        role: msg.role === 'USER' ? 'user' : 'assistant',
+        content: msg.content
+      }));
+    // The conversation sent to the model has to start with the user.
+    while (history[0]?.role === 'assistant') history.shift();
 
     // Build prompt
     const systemPrompt = session.sourceOnly
@@ -281,8 +285,10 @@ export async function chatRoutes(app: FastifyInstance) {
       // Use the service to handle streaming and get the full response
       const fullAssistantContent = await getStreamingLLMResponse(systemPrompt, messages, reply);
 
+      if (!fullAssistantContent.trim()) throw new Error('The model returned an empty answer');
+
       // Save assistant response to DB
-      await prisma.message.create({
+      const saved = await prisma.message.create({
         data: {
           sessionId,
           role: 'ASSISTANT',
@@ -295,6 +301,8 @@ export async function chatRoutes(app: FastifyInstance) {
       await incrementUsage(userId, 'questionsUsed');
  
       if (!reply.raw.writableEnded) {
+        // The saved id lets the page rate this answer without reloading.
+        reply.raw.write(`data: ${JSON.stringify({ messageId: saved.id })}\n\n`);
         reply.raw.write('data: [DONE]\n\n');
         reply.raw.end();
       }

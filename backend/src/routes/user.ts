@@ -1,5 +1,5 @@
-import { generateTokens } from '../utils/auth';
-import { FastifyInstance } from 'fastify';
+import { generateTokens, setRefreshCookie } from '../utils/auth';
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import bcrypt from 'bcrypt';
 import { prisma } from '../utils/prisma';
@@ -8,10 +8,40 @@ import { deleteFile, getAvatarUrl, uploadAvatar } from '../services/fileStorage'
 import { purgeUserFiles } from '../services/userCleanup';
 import multipart from '@fastify/multipart';
 import { validateUploadSignature } from '../utils/uploadSecurity';
-import { getEffectiveLimits, getUserStorageUsedBytes, isInTrial } from '../services/usage';
+import { cancelActiveSubscription } from '../services/billing';
+import { getCurrentMonth, getEffectiveLimits, getUserStorageUsedBytes, isInTrial } from '../services/usage';
 
 const AVATAR_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
+export async function changePassword(req: FastifyRequest, reply: FastifyReply) {
+  const { currentPassword, newPassword } = z.object({
+    currentPassword: z.string(),
+    newPassword: z.string().min(8)
+  }).parse(req.body);
+
+  const user = await prisma.user.findUnique({
+    where: { id: req.user!.id }
+  });
+
+  if (!user) return reply.code(404).send({ error: 'User not found' });
+
+  const isValid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!isValid) return reply.code(401).send({ error: 'Invalid current password' });
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash, passwordChangedAt: new Date(Date.now() - 1000) }
+  });
+
+  // Other sessions end (their refresh tokens predate passwordChangedAt);
+  // keep this one signed in with a fresh refresh token.
+  const tokens = generateTokens(user.id, user.role);
+  setRefreshCookie(reply, tokens.refreshToken);
+
+  return reply.send({ message: 'Password updated successfully', accessToken: tokens.accessToken });
+}
 
 export async function userRoutes(app: FastifyInstance) {
   app.register(multipart, { limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
@@ -88,7 +118,7 @@ export async function userRoutes(app: FastifyInstance) {
     if (!user) return reply.code(404).send({ error: 'User not found' });
 
     // Fetch usage for current month
-    const month = new Date().toISOString().slice(0, 7);
+    const month = getCurrentMonth();
     const usage = await prisma.usageLog.findUnique({
       where: { userId_month: { userId: user.id, month } }
     });
@@ -125,57 +155,27 @@ export async function userRoutes(app: FastifyInstance) {
   // Update profile
   app.patch('/profile', async (req, reply) => {
     const { name } = z.object({
-      name: z.string().min(2)
+      name: z.string().trim().min(2).max(100)
     }).parse(req.body);
 
     const user = await prisma.user.update({
       where: { id: req.user!.id },
-      data: { name }
+      data: { name },
+      // Never the whole row: it holds the password hash and reset tokens.
+      select: { id: true, email: true, name: true, plan: true, role: true },
     });
 
     return reply.send({ user });
   });
 
-  // Change password
-  app.post('/change-password', async (req, reply) => {
-    const { currentPassword, newPassword } = z.object({
-      currentPassword: z.string(),
-      newPassword: z.string().min(8)
-    }).parse(req.body);
-
-    const user = await prisma.user.findUnique({
-      where: { id: req.user!.id }
-    });
-
-    if (!user) return reply.code(404).send({ error: 'User not found' });
-
-    const isValid = await bcrypt.compare(currentPassword, user.passwordHash);
-    if (!isValid) return reply.code(401).send({ error: 'Invalid current password' });
-
-    const passwordHash = await bcrypt.hash(newPassword, 10);
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash, passwordChangedAt: new Date(Date.now() - 1000) }
-    });
-
-    // Other sessions end (their refresh tokens predate passwordChangedAt);
-    // keep this one signed in with a fresh refresh token.
-    const tokens = generateTokens(user.id, user.role);
-    reply.setCookie('refresh_token', tokens.refreshToken, {
-      path: '/api/auth/refresh',
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
-    return reply.send({ message: 'Password updated successfully', accessToken: tokens.accessToken });
-  });
+  // Kept for older clients; new ones call /api/auth/change-password.
+  app.post('/change-password', { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, changePassword);
 
   // Get API keys
   app.get('/api-keys', async (req, reply) => {
       const keys = await prisma.apiKey.findMany({
-          where: { userId: req.user!.id, revokedAt: null }
+          where: { userId: req.user!.id, revokedAt: null },
+          omit: { keyHash: true }
       });
       return reply.send({ keys });
   });
@@ -207,6 +207,13 @@ export async function userRoutes(app: FastifyInstance) {
       return reply.code(401).send({ error: 'Invalid password' });
     }
 
+    try {
+      await cancelActiveSubscription(userId);
+    } catch (error: any) {
+      app.log.error({ err: error?.response?.data || error }, 'Could not cancel subscription before account deletion');
+      return reply.code(502).send({ error: 'We could not cancel your subscription, so your account was not deleted. Please try again or contact support.' });
+    }
+
     await purgeUserFiles(userId);
 
     await prisma.auditLog.create({
@@ -215,7 +222,6 @@ export async function userRoutes(app: FastifyInstance) {
         action: 'ACCOUNT_DELETED',
         targetType: 'USER',
         targetId: userId,
-        metadata: { email: user.email },
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
       },

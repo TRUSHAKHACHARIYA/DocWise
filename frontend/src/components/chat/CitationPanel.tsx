@@ -109,6 +109,7 @@ export default function CitationPanel({
       <div className="min-h-0 flex-1 bg-[rgba(246,247,249,0.5)]">
         {activeSource?.documentId ? (
           <PDFViewer
+            key={`${activeSource.documentId}:${activeSource.page}`}
             variant="embedded"
             documentId={activeSource.documentId}
             documentName={activeSource.title}

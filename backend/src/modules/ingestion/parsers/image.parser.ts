@@ -1,4 +1,4 @@
-import { createWorker } from 'tesseract.js';
+import { withOcr } from './ocr';
 import { logger } from '../../../utils/logger';
 import { DocumentParser, ParseContext, ParsedDocument } from './parser.types';
 
@@ -14,15 +14,12 @@ export class ImageParser implements DocumentParser {
 
   async parse({ buffer, fileName }: ParseContext): Promise<ParsedDocument> {
     logger.info(`Starting OCR for image: ${fileName}`);
-    const worker = await createWorker('eng');
     try {
-      const { data: { text } } = await worker.recognize(buffer);
+      const text = await withOcr((readText) => readText(buffer));
       return { text, fileName, mimeType: 'image' };
     } catch (error: any) {
       logger.error(`OCR failed for ${fileName}`, { error: error.message });
       throw new Error(`OCR failed: ${error.message}`);
-    } finally {
-      await worker.terminate();
     }
   }
 }

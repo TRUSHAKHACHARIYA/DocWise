@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import type { User } from "@/types/auth";
 import { toast } from "./toastStore";
+import { useChatStore } from "./chatStore";
+import { useDocumentStore } from "./documentStore";
 import api, { refreshAccessToken } from "@/lib/api";
 
 interface AuthStore {
@@ -23,6 +25,12 @@ interface AuthStore {
   initSession: () => Promise<void>;
 }
 
+/** Drop the previous user's data, or the next person to sign in on this browser would see it. */
+function clearUserData() {
+  useChatStore.setState({ sessions: [], activeSessionId: null, messages: [], isStreaming: false, error: null });
+  useDocumentStore.setState({ documents: [], error: null });
+}
+
 export const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   accessToken: null,
@@ -38,6 +46,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     try {
       const res = await api.post("/auth/login", { email, password });
       const { user, accessToken, csrfToken } = res.data;
+      clearUserData();
 
       set({ user, accessToken, csrfToken, isAuthenticated: true });
       toast.success("Welcome back!", "You have successfully logged in.");
@@ -67,6 +76,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     try {
       const res = await api.post("/auth/verify-email", { token });
       const { user, accessToken, csrfToken } = res.data;
+      clearUserData();
 
       set({ user, accessToken, csrfToken, isAuthenticated: true });
       toast.success("Email verified!", "Your account is now ready to use.");
@@ -94,6 +104,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   logout: () => {
     api.post("/auth/logout").catch(() => {}); // Fire and forget logout
     set({ user: null, accessToken: null, csrfToken: null, isAuthenticated: false });
+    clearUserData();
     toast.info("Logged out", "You have been signed out.");
   },
 

@@ -4,6 +4,12 @@ import { toast } from "@/store/toastStore";
 import api, { isEmailUnverified } from "@/lib/api";
 import { SAMPLE_DOCUMENTS, fetchSampleFile } from "@/lib/onboarding";
 
+// Several components on a page use this hook, each with its own timer: share
+// the time of the last load so they don't multiply the requests, and the last
+// filter so a background refresh doesn't undo the folder the user picked.
+let lastLoadAt = 0;
+let lastOptions: { folderId?: string; unfiled?: boolean } | undefined;
+
 export function useDocuments() {
   const {
     documents,
@@ -20,6 +26,8 @@ export function useDocuments() {
 
   const loadDocuments = async (showLoading = true, options?: { folderId?: string; unfiled?: boolean }) => {
     if (showLoading) setLoading(true);
+    lastLoadAt = Date.now();
+    lastOptions = options;
     try {
       const response = await api.get("/documents", {
         params: {
@@ -27,9 +35,13 @@ export function useDocuments() {
           ...(options?.unfiled ? { unfiled: "true" } : {}),
         },
       });
-      setDocuments(response.data.documents);
+      // Ignore a slow answer for a folder the user has since left.
+      if (options?.folderId === lastOptions?.folderId && options?.unfiled === lastOptions?.unfiled) {
+        setDocuments(response.data.documents);
+      }
     } catch (err) {
-      if (isEmailUnverified(err)) return;
+      // A background refresh tries again in a few seconds; don't nag.
+      if (isEmailUnverified(err) || !showLoading) return;
       setError("Failed to load documents.");
       toast.error("Error", "Could not load your documents.");
     } finally {
@@ -43,7 +55,8 @@ export function useDocuments() {
     
     if (isProcessing && !pollingIntervalRef.current) {
       pollingIntervalRef.current = setInterval(() => {
-        loadDocuments(false); // Silent reload
+        if (Date.now() - lastLoadAt < 4000) return;
+        loadDocuments(false, lastOptions); // Silent reload
       }, 5000);
     } else if (!isProcessing && pollingIntervalRef.current) {
       clearInterval(pollingIntervalRef.current);

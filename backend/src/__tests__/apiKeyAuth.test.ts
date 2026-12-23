@@ -18,6 +18,7 @@ vi.mock("../utils/prisma", () => ({
 
 vi.mock("../utils/auth", () => ({
   verifyAccessToken: vi.fn(),
+  issuedBeforePasswordChange: vi.fn(() => false),
 }));
 
 function createReply() {
@@ -77,6 +78,21 @@ describe("requireAuth API key support", () => {
       trialEndsAt: null,
     });
     expect(reply.sent).toBe(false);
+  });
+
+  it("refuses a key whose owner's plan no longer includes API access", async () => {
+    vi.mocked(prisma.apiKey.findFirst).mockResolvedValue({
+      id: "key-1",
+      user: { id: "user-1", role: "USER", plan: "FREE", trialEndsAt: null },
+    } as any);
+    vi.mocked(prisma.apiKey.update).mockResolvedValue({} as any);
+    const req = { headers: { authorization: "Bearer dw_downgraded" }, cookies: {} } as any;
+    const reply = createReply();
+
+    await requireAuth(req, reply as any);
+
+    expect(reply.statusCode).toBe(403);
+    expect(req.user).toBeUndefined();
   });
 
   it("rejects invalid API keys", async () => {

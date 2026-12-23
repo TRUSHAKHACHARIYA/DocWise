@@ -64,6 +64,7 @@ const ingestionJobOptions = {
 };
 
 let connection: IORedis | null = null;
+let producerConnection: IORedis | null = null;
 let queue: Queue<IngestionJobData> | null = null;
 let deadLetterQueue: Queue<DeadLetterJobData> | null = null;
 
@@ -77,16 +78,38 @@ function getConnection(): IORedis {
   return connection;
 }
 
+// The worker's connection waits for Redis for ever, which is right for the
+// worker but would leave uploads hanging, so adding jobs uses its own.
+function getProducerConnection(): IORedis {
+  if (!producerConnection) {
+    producerConnection = new IORedis(env.REDIS_URL, { maxRetriesPerRequest: 1 });
+    producerConnection.on('error', (error) => logger.warn('Redis connection error', { error: error.message }));
+  }
+  return producerConnection;
+}
+
+const ADD_TIMEOUT_MS = 10_000;
+
+function withTimeout<T>(work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Queue did not respond in time')), ADD_TIMEOUT_MS);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
 function getQueue(): Queue<IngestionJobData> {
   if (!queue) {
-    queue = new Queue<IngestionJobData>(queueName, { connection: getConnection() });
+    queue = new Queue<IngestionJobData>(queueName, { connection: getProducerConnection() });
+    queue.on('error', (error) => logger.warn('Ingestion queue error', { error: error.message }));
   }
   return queue;
 }
 
 export function getDeadLetterQueue(): Queue<DeadLetterJobData> {
   if (!deadLetterQueue) {
-    deadLetterQueue = new Queue<DeadLetterJobData>(deadLetterQueueName, { connection: getConnection() });
+    deadLetterQueue = new Queue<DeadLetterJobData>(deadLetterQueueName, { connection: getProducerConnection() });
+    deadLetterQueue.on('error', (error) => logger.warn('Dead-letter queue error', { error: error.message }));
   }
   return deadLetterQueue;
 }
@@ -137,7 +160,7 @@ export async function processIngestionData(name: string, data: IngestionJobData,
 export const ingestionQueue = {
   add: async (name: string, data: IngestionJobData) => {
     try {
-      return await getQueue().add(name, data, ingestionJobOptions);
+      return await withTimeout(getQueue().add(name, data, ingestionJobOptions));
     } catch (error: any) {
       if (!allowInlineFallback) {
         throw error;
@@ -160,6 +183,11 @@ export const initWorker = () => {
     },
     { connection: getConnection() }
   );
+
+  // Without a listener, a dropped Redis connection is an unhandled error.
+  worker.on('error', (error) => {
+    logger.error('Ingestion worker error', { error: error.message });
+  });
 
   worker.on('completed', (job) => {
     logger.info(`Ingestion job completed`, { jobId: job.id, name: job.name });
@@ -212,13 +240,20 @@ export const getDeadLetterJobs = async () => {
   }));
 };
 
-export const retryDeadLetterJob = async (jobId: string) => {
+/** Returns false if the job isn't in the dead-letter queue (any more). */
+export const retryDeadLetterJob = async (jobId: string): Promise<boolean> => {
   const dlq = getDeadLetterQueue();
   const job = await dlq.getJob(jobId);
   
   if (!job) {
-    throw new Error('Job not found in dead-letter queue');
+    return false;
   }
+
+  // Shown as failed until now
+  await prisma.document.updateMany({
+    where: { id: job.data.documentId },
+    data: { status: 'PROCESSING', errorReason: null, progress: 0, detailedStatus: 'Queued for re-processing' },
+  });
 
   // Add back to main queue
   await ingestionQueue.add(job.name, job.data);
@@ -226,5 +261,5 @@ export const retryDeadLetterJob = async (jobId: string) => {
   // Remove from DLQ
   await job.remove();
   
-  return { success: true };
+  return true;
 };

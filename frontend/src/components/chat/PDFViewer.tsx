@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Search } from "lucide-react";
+import { ExternalLink, X, Search } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { Viewer, Worker } from "@react-pdf-viewer/core";
 import { defaultLayoutPlugin } from "@react-pdf-viewer/default-layout";
@@ -9,6 +9,7 @@ import "@react-pdf-viewer/core/lib/styles/index.css";
 import "@react-pdf-viewer/default-layout/lib/styles/index.css";
 import "@react-pdf-viewer/search/lib/styles/index.css";
 import api from "@/lib/api";
+import { citationPattern, citationPreview } from "@/lib/citationSearch";
 import { cn } from "@/lib/utils";
 
 interface PDFViewerProps {
@@ -20,28 +21,6 @@ interface PDFViewerProps {
   onClose?: () => void;
 }
 
-function buildSearchKeywords(excerpt?: string): string[] {
-  if (!excerpt) {
-    return [];
-  }
-
-  const cleaned = excerpt
-    .replace(/^["']|["']$/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!cleaned) {
-    return [];
-  }
-
-  const words = cleaned.split(" ").filter(Boolean);
-  if (words.length <= 12) {
-    return [cleaned];
-  }
-
-  return [words.slice(0, 12).join(" ")];
-}
-
 export default function PDFViewer({
   documentId,
   documentName,
@@ -51,6 +30,8 @@ export default function PDFViewer({
   onClose,
 }: PDFViewerProps) {
   const [url, setUrl] = useState<string | null>(null);
+  const [mimeType, setMimeType] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [documentLoaded, setDocumentLoaded] = useState(false);
 
@@ -73,8 +54,9 @@ export default function PDFViewer({
       try {
         const response = await api.get(`/documents/${documentId}/view`);
         setUrl(response.data.url);
-      } catch (err) {
-        console.error("Failed to load PDF URL", err);
+        setMimeType(response.data.mimeType ?? null);
+      } catch (err: any) {
+        setError(err.response?.data?.error || "The original file could not be opened.");
       } finally {
         setIsLoading(false);
       }
@@ -91,24 +73,25 @@ export default function PDFViewer({
       return;
     }
 
-    const keywords = buildSearchKeywords(initialSearch);
-    if (keywords.length === 0) {
+    const pattern = citationPattern(initialSearch);
+    if (!pattern) {
       return;
     }
 
     const timer = setTimeout(() => {
-      highlight(keywords);
+      highlight(pattern);
       jumpToNextMatch();
     }, 400);
 
     return () => clearTimeout(timer);
   }, [documentLoaded, initialSearch, highlight, jumpToNextMatch]);
 
-  const workerUrl = `https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.js`;
+  // Bundled with the app rather than run from a third-party CDN, and so always
+  // the installed pdf.js version (it refuses to work when the two differ).
+  const workerUrl = new URL("pdfjs-dist/build/pdf.worker.min.js", import.meta.url).toString();
+  const isPdf = !mimeType || mimeType === "application/pdf";
   const isEmbedded = variant === "embedded";
-  const searchPreview = initialSearch
-    ? buildSearchKeywords(initialSearch)[0]
-    : null;
+  const searchPreview = citationPreview(initialSearch);
 
   const viewerContent = (
     <>
@@ -158,7 +141,7 @@ export default function PDFViewer({
               Preparing document
             </p>
           </div>
-        ) : url ? (
+        ) : url && isPdf ? (
           <div className="h-full w-full">
             <Worker workerUrl={workerUrl}>
               <Viewer
@@ -166,12 +149,26 @@ export default function PDFViewer({
                 plugins={[defaultLayoutPluginInstance, searchPluginInstance]}
                 initialPage={initialPage ? initialPage - 1 : 0}
                 onDocumentLoad={handleDocumentLoad}
+                // Never let a PDF's embedded fonts run code (CVE-2024-4367).
+                transformGetDocumentParams={(options) => ({ ...options, isEvalSupported: false })}
               />
             </Worker>
           </div>
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <p className="font-bold text-red-500">Failed to load PDF</p>
+          // Not a PDF (Word, text, image, web page) or the file isn't available:
+          // show the cited passage itself.
+          <div className="absolute inset-0 overflow-y-auto p-5">
+            {error && <p className="mb-4 text-sm text-[var(--ink-muted)]">{error}</p>}
+            {initialSearch && (
+              <blockquote className="whitespace-pre-wrap rounded-lg border-l-4 border-brand-500 bg-white p-4 text-sm leading-7 text-[var(--ink)]">
+                {initialSearch}
+              </blockquote>
+            )}
+            {url && (
+              <a href={url} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:underline">
+                <ExternalLink size={14} /> Open the original file
+              </a>
+            )}
           </div>
         )}
       </div>

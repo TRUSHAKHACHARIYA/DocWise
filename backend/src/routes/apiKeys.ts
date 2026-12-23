@@ -12,9 +12,9 @@ export async function apiKeyRoutes(app: FastifyInstance) {
     const userId = (req as any).user.id;
     const keys = await prisma.apiKey.findMany({
       where: { userId, revokedAt: null },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      omit: { keyHash: true }
     });
-    // Never return the actual hash or hint of the key
     return reply.send({ keys });
   });
 

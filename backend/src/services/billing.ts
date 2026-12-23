@@ -1,5 +1,6 @@
 import { prisma } from '../utils/prisma';
 import { env } from '../config/env';
+import { nmi } from '../utils/nmi';
 import { Plan } from '@prisma/client';
 
 export const syncUserPlan = async (
@@ -41,3 +42,22 @@ export const syncUserPlan = async (
     },
   });
 };
+
+/** Stop a subscription at the payment gateway. One that no longer exists there counts as stopped. */
+export async function cancelAtGateway(gatewaySubId: string): Promise<void> {
+  try {
+    await nmi.delete(`/subscriptions/${encodeURIComponent(gatewaySubId)}`);
+  } catch (error: any) {
+    if (error?.response?.status !== 404) throw error;
+  }
+}
+
+/**
+ * Stop charging a user whose account is about to be deleted. Throws if the
+ * gateway can't be reached: deleting the account anyway would leave a card
+ * being charged every month with nothing left to cancel it from.
+ */
+export async function cancelActiveSubscription(userId: string): Promise<void> {
+  const subscription = await prisma.subscription.findUnique({ where: { userId } });
+  if (subscription?.status === 'ACTIVE') await cancelAtGateway(subscription.gatewaySubId);
+}

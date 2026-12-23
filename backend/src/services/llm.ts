@@ -116,5 +116,6 @@ export async function getSimpleLLMResponse(
     system: systemPrompt,
     messages: messages,
   });
-  return response.content[0].type === 'text' ? response.content[0].text : '';
+  // Other block types (e.g. thinking) can come before the text.
+  return response.content.map((block) => (block.type === 'text' ? block.text : '')).join('');
 }

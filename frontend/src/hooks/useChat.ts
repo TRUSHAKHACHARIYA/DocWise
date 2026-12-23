@@ -47,7 +47,9 @@ export function useChat() {
     try {
       const response = await api.get(`/chat/${sessionId}`);
       const session = response.data.session;
-      setMessages(session.messages);
+      // Another conversation may have been opened, or a question sent, meanwhile.
+      const now = useChatStore.getState();
+      if (now.activeSessionId === sessionId && !now.isStreaming) setMessages(session.messages);
       setSessions(useChatStore.getState().sessions.map((s) =>
         s.id === sessionId ? { ...s, ...session } : s
       ));
@@ -162,7 +164,10 @@ export function useChat() {
         response = await send(await refreshAccessToken());
       }
 
-      if (!response.ok) throw new Error("Failed to send message");
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.message || body?.error || "Failed to send message");
+      }
 
       const reader = response.body?.getReader();
       if (!reader) throw new Error("No reader available");
@@ -187,28 +192,42 @@ export function useChat() {
             continue;
           }
 
+          let data;
           try {
-            const data = JSON.parse(dataStr);
-            if (data.text) {
-              appendStreamingToken(data.text);
-            }
-            if (data.sources) {
-              // Update the assistant message with sources once they arrive (usually first line)
-              setMessages(useChatStore.getState().messages.map(m => 
-                m.id === aiMessageId ? { ...m, sources: data.sources } : m
-              ));
-            }
-            if (data.error) {
-              throw new Error(data.error);
-            }
+            data = JSON.parse(dataStr);
           } catch (e) {
             console.error("Error parsing SSE data", e);
+            continue;
+          }
+          // The user switched to another conversation: the answer is still
+          // saved, but its text must not be added to what's on screen now.
+          if (!useChatStore.getState().messages.some((m) => m.id === aiMessageId)) continue;
+
+          if (data.text) {
+            appendStreamingToken(data.text);
+          }
+          if (data.sources) {
+            // Update the assistant message with sources once they arrive (usually first line)
+            setMessages(useChatStore.getState().messages.map(m => 
+              m.id === aiMessageId ? { ...m, sources: data.sources } : m
+            ));
+          }
+          if (data.messageId) {
+            // Swap the temporary id for the saved one, so the answer can be rated.
+            setMessages(useChatStore.getState().messages.map(m =>
+              m.id === aiMessageId ? { ...m, id: data.messageId } : m
+            ));
+          }
+          if (data.error) {
+            throw new Error(data.error);
           }
         }
       }
     } catch (err: any) {
       if (err.name === 'AbortError') return;
       
+      // Don't leave an empty answer bubble behind.
+      setMessages(useChatStore.getState().messages.filter((m) => m.id !== aiMessageId || m.content));
       setError(err.message || "Failed to get a response.");
       toast.error("Chat error", err.message || "Something went wrong.");
     } finally {

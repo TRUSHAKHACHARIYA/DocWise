@@ -36,6 +36,8 @@ export async function compareDocuments(
     throw new Error('At least two ready documents are required for comparison.');
   }
 
+  // The database returns rows in any order; keep the one the user picked.
+  documents.sort((a, b) => documentIds.indexOf(a.id) - documentIds.indexOf(b.id));
   const docA = documents[0];
   const docB = documents[1];
 
