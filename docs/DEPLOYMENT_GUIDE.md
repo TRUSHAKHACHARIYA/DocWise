@@ -96,7 +96,7 @@ dimension means a new Pinecone index and re-uploading documents.
    GitHub workflow deploys to that name).
 2. Add **Postgres** and **Redis** plugins to the same project.
 3. `backend/railway.json` already sets:
-   - build: `npm run build` (runs `prisma generate && tsc`)
+   - build: the malware check (`scripts/check-integrity.mjs --walk`), then `npm run build` (runs `prisma generate && tsc`). If the check fails, the deploy stops and the previous version stays live
    - start: `npm run start:prod` (runs `prisma migrate deploy`, then starts the server)
    - health check: `GET /healthz`
 4. Set the environment variables:
@@ -170,7 +170,7 @@ that work to its own service:
 
 ## 3. Frontend → Vercel
 
-1. Import the repo → **Root Directory: `frontend`** (framework auto-detected as Next.js).
+1. Import the repo → **Root Directory: `frontend`** (framework auto-detected as Next.js). `frontend/vercel.json` runs the same malware check before the build; leave the Build Command in the dashboard on its default.
 2. Environment variables (Production + Preview), then **redeploy**, because `NEXT_PUBLIC_*` values are baked in at build time:
 
 | Variable | Value |

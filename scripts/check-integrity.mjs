@@ -12,12 +12,31 @@
 // .gitignore: it dropped `.env`, `.env.local` and `.vscode/` and added
 // `config.bat`.
 // This check fails CI if any of those patterns reappear.
+//
+// With `--walk` it checks the files in the current folder without needing git.
+// Railway (backend/railway*.json) and Vercel (frontend/vercel.json) run it that
+// way before `npm run build`, so infected code is never built or deployed. Each
+// builds from its own folder, so backend/scripts and frontend/scripts hold
+// identical copies of this file: edit scripts/check-integrity.mjs, then copy it.
+// It expects a fresh checkout: after a local frontend build it also flags the
+// generated, git-ignored files in public/ (sw.js, workbox-*.js, pdfjs/).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 
-const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
-  .split("\0")
-  .filter(Boolean);
+const walkMode = process.argv.includes("--walk");
+const SKIP_DIRS = new Set(["node_modules", ".git", ".next", "dist", "coverage"]);
+
+function walk(dir) {
+  return fs.readdirSync(dir || ".", { withFileTypes: true }).flatMap((entry) => {
+    const file = dir ? `${dir}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : walk(file);
+    return entry.isFile() ? [file] : [];
+  });
+}
+
+const files = walkMode
+  ? walk("")
+  : execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
 
 const problems = [];
 const codeExt = /\.(m?[jt]sx?|c[jt]s|json|ya?ml|css)$/;
@@ -27,7 +46,7 @@ for (const file of files) {
   if (!fs.existsSync(file)) continue;
   const base = file.split("/").pop();
 
-  if (file === ".gitignore") {
+  if (file === ".gitignore" && !walkMode) {
     const entries = fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim());
     for (const required of [".env", ".vscode/"]) {
       if (!entries.includes(required)) problems.push(`${file}: no longer ignores '${required}'`);
@@ -55,8 +74,17 @@ for (const file of files) {
     const lines = fs.readFileSync(file, "utf8").split("\n");
     lines.forEach((line, i) => {
       if (line.length > MAX_CODE_LINE) problems.push(`${file}:${i + 1}: line is ${line.length} chars (possible hidden payload)`);
-      else if (/\S {200,}\S/.test(line)) problems.push(`${file}:${i + 1}: long run of spaces hides trailing code`);
+      else if (/\S {100,}\S/.test(line)) problems.push(`${file}:${i + 1}: long run of spaces hides trailing code`);
     });
+  }
+}
+
+if (!walkMode) {
+  const original = fs.readFileSync("scripts/check-integrity.mjs", "utf8");
+  for (const copy of ["backend/scripts/check-integrity.mjs", "frontend/scripts/check-integrity.mjs"]) {
+    if (!fs.existsSync(copy) || fs.readFileSync(copy, "utf8") !== original) {
+      problems.push(`${copy}: missing or different from scripts/check-integrity.mjs`);
+    }
   }
 }
 
